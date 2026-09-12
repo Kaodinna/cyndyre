@@ -4,16 +4,9 @@ import {
   ProductInterface,
   ProductProps,
 } from "@/types/type";
-import {
-  Feather,
-  FontAwesome5,
-  Ionicons,
-  MaterialCommunityIcons,
-  Octicons,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Link, router } from "expo-router";
 import { Pressable, View, Text, Image } from "react-native";
-import MaterialIcons from "@expo/vector-icons/MaterialIcons";
 import {
   formatAppointmentDate,
   formatNumberToThousands,
@@ -57,9 +50,9 @@ export const ServiceDetails = ({
           {title}
         </Text>
         {isSelected ? (
-          <Octicons name="check-circle" size={16} color="#F6339A" />
+          <Ionicons name="checkmark-circle-outline" size={16} color="#F6339A" />
         ) : (
-          <Feather name="circle" size={16} color="#D1D5DC" />
+          <Ionicons name="ellipse-outline" size={16} color="#D1D5DC" />
         )}
       </View>
       <Text
@@ -70,7 +63,7 @@ export const ServiceDetails = ({
       </Text>
       <View className="flex flex-row items-center justify-between w-full">
         <View className="flex flex-row gap-[8px] items-center ">
-          <MaterialIcons name="access-time" size={16} color="#4A5565" />
+          <Ionicons name="time-outline" size={16} color="#4A5565" />
           <Text
             className="text-[14px] text-[#4A5565]"
             style={{ fontFamily: "Manrope_400Regular" }}
@@ -148,6 +141,9 @@ export const Service = ({
   experience,
   id,
   isAvailableForHomeService,
+  rating,
+  totalRatings,
+  isVerified,
 }: {
   businessName: string;
   businessAddress: string;
@@ -157,6 +153,9 @@ export const Service = ({
   isAvailableForHomeService: boolean;
   businessHours: any;
   id: string;
+  rating?: number;
+  totalRatings?: number;
+  isVerified?: boolean;
 }) => (
   <Link href={`/serviceProvider/${id}`} asChild>
     <Pressable className=" flex  gap-[4px]  bg-[#ffffff] w-full mb-4 rounded-[6px] shadow-black/20 shadow-lg">
@@ -166,12 +165,28 @@ export const Service = ({
       />
       <View className="flex gap-[8px] p-[8px] w-full">
         <View className="flex flex-col gap-[4px]">
-          <Text
-            className="text-[16px]  text-[#101828]"
-            style={{ fontFamily: "Manrope_600SemiBold" }}
-          >
-            {businessName}
-          </Text>
+          <View className="flex flex-row items-center gap-[4px]">
+            <Text
+              className="text-[16px]  text-[#101828]"
+              style={{ fontFamily: "Manrope_600SemiBold" }}
+            >
+              {businessName}
+            </Text>
+            {isVerified && (
+              <Ionicons name="checkmark-circle" size={15} color="#FF6EC7" />
+            )}
+          </View>
+          {typeof rating === "number" && (
+            <View className="flex flex-row items-center gap-[6px]">
+              <RatingStars rating={rating} size={13} />
+              <Text
+                className="text-[12px] text-[#8C8C8C]"
+                style={{ fontFamily: "Manrope_400Regular" }}
+              >
+                {totalRatings && totalRatings > 0 ? `(${totalRatings})` : "New"}
+              </Text>
+            </View>
+          )}
         </View>
 
         <View className="flex flex-row gap-[8px] items-center w-full flex-wrap">
@@ -182,16 +197,9 @@ export const Service = ({
           >
             {businessAddress}
           </Text>
-          <View className="rounded-full w-[6px] h-[6px] bg-[#99A1AF]"></View>
-          <Text
-            className="text-[14px] text-[#4A5565]"
-            style={{ fontFamily: "Manrope_400Regular" }}
-          >
-            2.3km
-          </Text>
         </View>
         <View className="flex flex-row gap-[8px] items-center flex-wrap">
-          <MaterialIcons name="access-time" size={16} color="#4A5565" />
+          <Ionicons name="time-outline" size={16} color="#4A5565" />
           <Text
             className="text-[14px] text-[#4A5565]"
             style={{ fontFamily: "Manrope_400Regular" }}
@@ -292,7 +300,7 @@ export const UserBookings = ({
       </View>
       <View className="flex flex-col gap-[8px]">
         <View className="flex flex-row gap-[8px] items-center w-full flex-wrap">
-          <Octicons name="calendar" size={16} color="#F6339A" />
+          <Ionicons name="calendar-outline" size={16} color="#F6339A" />
           <Text
             className="text-[14px] text-[#4A5565]"
             style={{ fontFamily: "Manrope_400Regular" }}
@@ -301,7 +309,7 @@ export const UserBookings = ({
           </Text>
         </View>
         <View className="flex flex-row gap-[8px] items-center flex-wrap">
-          <MaterialIcons name="access-time" size={16} color="#F6339A" />
+          <Ionicons name="time-outline" size={16} color="#F6339A" />
           <Text
             className="text-[14px] text-[#4A5565]"
             style={{ fontFamily: "Manrope_400Regular" }}
@@ -423,7 +431,7 @@ export const Booking = ({
 
     <View className="flex flex-col gap-[8px]">
       <View className="flex flex-row gap-[8px] items-center flex-wrap">
-        <Feather name="calendar" size={16} color="#4A5565" />
+        <Ionicons name="calendar-outline" size={16} color="#4A5565" />
         <Text
           className="text-[14px] text-[#4A5565]"
           style={{ fontFamily: "Manrope_400Regular" }}
@@ -450,7 +458,7 @@ export const Booking = ({
         </Text>
       </View>
       <View className="flex flex-row gap-[8px] items-center flex-wrap">
-        <Feather name="dollar-sign" size={16} color="#4A5565" />
+        <Ionicons name="cash-outline" size={16} color="#4A5565" />
         <Text
           className="text-[14px] text-[#4A5565]"
           style={{ fontFamily: "Manrope_400Regular" }}
@@ -536,8 +544,8 @@ export const UpcomingBooking = ({
 
     <View className="flex flex-row justify-between border-[#F3F4F6] border-t-[1.24px] h-[34px] items-center">
       <View className="flex flex-row gap-[8px] items-center flex-wrap">
-        <MaterialCommunityIcons
-          name="clock-time-four-outline"
+        <Ionicons
+          name="time-outline"
           size={16}
           color="#4A5565"
         />
@@ -617,7 +625,7 @@ export const ServiceListing = ({
             onPress={() => setMenuOpen((v) => !v)}
             className="w-[32px] h-[32px] bg-white rounded-full flex items-center justify-center"
           >
-            <Feather name="more-vertical" size={18} color="#101828" />
+            <Ionicons name="ellipsis-vertical-outline" size={18} color="#101828" />
           </Pressable>
         </View>
 
@@ -631,7 +639,7 @@ export const ServiceListing = ({
               }}
               className="flex-row items-center gap-[8px] px-[12px] py-[12px]"
             >
-              <Feather name="edit-2" size={16} color="#101828" />
+              <Ionicons name="create-outline" size={16} color="#101828" />
               <Text>Edit</Text>
             </Pressable>
 
@@ -642,7 +650,7 @@ export const ServiceListing = ({
               }}
               className="flex-row items-center gap-[8px] px-[12px] py-[12px]"
             >
-              <Feather name="trash-2" size={16} color="#E60076" />
+              <Ionicons name="trash-outline" size={16} color="#E60076" />
               <Text className="text-[#E60076]">Delete</Text>
             </Pressable>
           </View>
@@ -671,7 +679,7 @@ export const ServiceListing = ({
 
         <View className="flex flex-col gap-[8px]">
           <View className="flex flex-row gap-[8px] items-center flex-wrap">
-            <Feather name="dollar-sign" size={16} color="#4A5565" />
+            <Ionicons name="cash-outline" size={16} color="#4A5565" />
             <Text
               className="text-[14px] text-[#4A5565]"
               style={{ fontFamily: "Manrope_400Regular" }}
@@ -680,7 +688,7 @@ export const ServiceListing = ({
             </Text>
           </View>
           <View className="flex flex-row gap-[8px] items-center flex-wrap">
-            <MaterialIcons name="access-time" size={16} color="#4A5565" />
+            <Ionicons name="time-outline" size={16} color="#4A5565" />
             <Text
               className="text-[14px] text-[#4A5565]"
               style={{ fontFamily: "Manrope_400Regular" }}
@@ -790,7 +798,7 @@ export const Payments = ({
         />
       ) : (
         <View className="h-[48px] w-[48px] rounded-full items-center justify-center bg-gray-200">
-          <FontAwesome5 name="user" size={20} color="black" />
+          <Ionicons name="person-outline" size={20} color="black" />
         </View>
       )}
 
@@ -805,7 +813,7 @@ export const Payments = ({
               {customerName}
             </Text>
             <View className="bg-[#FCE7F3] rounded-full h-[24px] px-[8px] flex flex-row items-center justify-center gap-[4px]">
-              <MaterialIcons name="access-time" size={16} color="black" />
+              <Ionicons name="time-outline" size={16} color="black" />
               <Text className="text-[12px] text-[#6A7282]">{status}</Text>
             </View>
           </View>
@@ -1003,6 +1011,64 @@ export const Listing = ({
     </Pressable>
   </Link>
 );
+type ProductCardData = {
+  id?: string;
+  title?: string;
+  image: any;
+  description?: string;
+  price: number | string;
+  averageRating?: number;
+};
+
+const ProductCard = ({
+  data,
+  variant = "grid",
+}: {
+  data: ProductCardData;
+  variant?: "grid" | "row";
+}) => (
+  <Link href={`/product/${data.id}`} asChild>
+    <Pressable
+      className={`flex gap-[4px] p-[8px] bg-white rounded-[12px] ${
+        variant === "row" ? "mr-4 w-[185px]" : "w-[49%] mb-4"
+      }`}
+    >
+      <Image
+        source={typeof data.image === "string" ? { uri: data.image } : data.image}
+        className="w-full h-[126px] rounded-[8px]"
+      />
+      <View className="flex gap-[8px]">
+        <Text
+          className="text-[13px] text-[#050404]"
+          style={{ fontFamily: "Manrope_600SemiBold" }}
+        >
+          {data.title}
+        </Text>
+        {data.description ? (
+          <Text
+            className="text-[10px] text-[#585757]"
+            style={{ fontFamily: "Manrope_400Regular" }}
+            numberOfLines={2}
+          >
+            {data.description}
+          </Text>
+        ) : null}
+        <View>
+          <Text
+            className="text-[13px] font-[600] text-[#585757]"
+            style={{ fontFamily: "Manrope_600SemiBold" }}
+          >
+            ₦{formatNumberToThousands(Number(data.price))}
+          </Text>
+          <View className="mt-2">
+            <RatingStars rating={data.averageRating ?? 0} />
+          </View>
+        </View>
+      </View>
+    </Pressable>
+  </Link>
+);
+
 export const Product = ({
   id,
   title,
@@ -1011,53 +1077,10 @@ export const Product = ({
   price,
   averageRating,
 }: ProductProps) => (
-  <Link href={`/product/${id}`} asChild>
-    <Pressable className=" flex  gap-[4px] p-[8px] bg-white w-[49%] mb-4 rounded-[6px]">
-      <Image
-        source={typeof image === "string" ? { uri: image } : image}
-        className="w-full h-[126px]  "
-      />
-      <View className="flex gap-[8px]">
-        <Text
-          className="text-[13px]  text-[#050404]"
-          style={{ fontFamily: "Manrope_600SemiBold" }}
-        >
-          {title}
-        </Text>
-        <Text
-          className="text-[10px] text-[#585757]"
-          style={{ fontFamily: "Manrope_400Regular" }}
-        >
-          {description}
-        </Text>
-        <View>
-          <Text
-            className="text-[13px] font-[600] text-[#585757]"
-            style={{ fontFamily: "Manrope_600SemiBold" }}
-          >
-            ₦{formatNumberToThousands(price)}
-          </Text>
-          {/* <View className="flex flex-row gap-2">
-            <Text
-              className="text-[13px] font-[600] text-[#8C8C8C]"
-              style={{ fontFamily: "Manrope_600SemiBold" }}
-            >
-              ₦4000
-            </Text>
-            <Text
-              className="text-[13px] font-[600] text-[#FE735C]"
-              style={{ fontFamily: "Manrope_600SemiBold" }}
-            >
-              40%Off
-            </Text>
-          </View> */}
-          <View className="mt-2">
-            <RatingStars rating={averageRating ?? 0} />
-          </View>
-        </View>
-      </View>
-    </Pressable>
-  </Link>
+  <ProductCard
+    variant="grid"
+    data={{ id, title, image, description, price, averageRating }}
+  />
 );
 export const ProductRows = ({
   id,
@@ -1065,102 +1088,12 @@ export const ProductRows = ({
   image,
   description,
   price,
+  averageRating,
 }: ProductProps) => (
-  <Link href={`/product/${id}`} asChild>
-    <Pressable className=" flex  gap-[4px] p-[8px] bg-white mr-4 rounded-[6px] w-[185px]">
-      <Image
-        source={typeof image === "string" ? { uri: image } : image}
-        className="w-full h-[126px]  "
-      />
-      <View className="flex gap-[8px]">
-        <Text
-          className="text-[13px]  text-[#050404]"
-          style={{ fontFamily: "Manrope_600SemiBold" }}
-        >
-          {title}
-        </Text>
-        <Text
-          className="text-[10px] text-[#585757]"
-          style={{ fontFamily: "Manrope_400Regular" }}
-        >
-          {description}
-        </Text>
-        <View>
-          <Text
-            className="text-[13px] font-[600] text-[#585757]"
-            style={{ fontFamily: "Manrope_600SemiBold" }}
-          >
-            ₦{price}
-          </Text>
-          {/* <View className="flex flex-row gap-2">
-            <Text
-              className="text-[13px] font-[600] text-[#8C8C8C]"
-              style={{ fontFamily: "Manrope_600SemiBold" }}
-            >
-              ₦4000
-            </Text>
-            <Text
-              className="text-[13px] font-[600] text-[#FE735C]"
-              style={{ fontFamily: "Manrope_600SemiBold" }}
-            >
-              40%Off
-            </Text>
-          </View> */}
-          <View className="mt-2">
-            <RatingStars rating={4.2} />
-          </View>
-        </View>
-      </View>
-    </Pressable>
-  </Link>
-);
-export const Item = ({ title, image }: Category) => (
-  <View className="w-[88px]  flex items-center justify-center gap-[4px]">
-    <Image
-      source={typeof image === "string" ? { uri: image } : image}
-      className="w-[56px] h-[56px] rounded-full"
-    />
-    <Text
-      className="text-[10px]  text-[#050404] text-center"
-      style={{ fontFamily: "Manrope_500Medium" }}
-    >
-      {title}
-    </Text>
-  </View>
-);
-export const ServiceCategory = ({ title, image }: Category) => (
-  <View className="w-[88px]  flex items-center justify-center gap-[4px] ">
-    <Image
-      source={typeof image === "string" ? { uri: image } : image}
-      className="w-[56px] h-[56px] rounded-full border-[#FF6EC7] border-[2px]"
-    />
-    <Text
-      className="text-[10px]  text-[#050404] text-center"
-      style={{ fontFamily: "Manrope_500Medium" }}
-    >
-      {title}
-    </Text>
-  </View>
-);
-export const ProductCategory = ({ id, title, image }: Category) => (
-  <Pressable
-    onPress={() => {
-      router.push(`/productCategory/${id}`);
-    }}
-  >
-    <View className="w-[88px]  flex items-center justify-center gap-[4px]">
-      <Image
-        source={typeof image === "string" ? { uri: image } : image}
-        className="w-[56px] h-[56px] rounded-full"
-      />
-      <Text
-        className="text-[10px]  text-[#050404] text-center"
-        style={{ fontFamily: "Manrope_500Medium" }}
-      >
-        {title}
-      </Text>
-    </View>
-  </Pressable>
+  <ProductCard
+    variant="row"
+    data={{ id, title, image, description, price, averageRating }}
+  />
 );
 export const ProductItem = memo(function ProductItem({
   item,
@@ -1168,34 +1101,62 @@ export const ProductItem = memo(function ProductItem({
   item: ProductInterface;
 }) {
   return (
-    <Pressable
-      className="p-[6px] bg-white w-[49%] mb-4 rounded-[6px]"
-      onPress={() => router.push(`/product/${item.id}`)}
-    >
-      <Image source={{ uri: item.coverImage }} className="w-full h-[126px]" />
-      <View className="p-[4px] flex flex-col gap-[4px]">
-        <Text
-          className="text-[13px] text-[#050404]"
-          style={{ fontFamily: "Manrope_600SemiBold" }}
-        >
-          {item.title}
-        </Text>
-        <Text
-          className="text-[10px] text-[#585757]"
-          style={{ fontFamily: "Manrope_400Regular" }}
-        >
-          {item.description}
-        </Text>
-        <Text
-          className="text-[13px] font-[600] text-[#585757]"
-          style={{ fontFamily: "Manrope_600SemiBold" }}
-        >
-          ₦{item.price}
-        </Text>
-      </View>
-    </Pressable>
+    <ProductCard
+      variant="grid"
+      data={{
+        id: item.id,
+        title: item.title,
+        image: { uri: item.coverImage },
+        description: item.description,
+        price: item.price,
+      }}
+    />
   );
 });
+
+const CategoryChip = ({
+  title,
+  image,
+  bordered,
+  onPress,
+}: {
+  title?: string;
+  image: any;
+  bordered?: boolean;
+  onPress?: () => void;
+}) => {
+  const content = (
+    <View className="w-[88px] flex items-center justify-center gap-[4px]">
+      <Image
+        source={typeof image === "string" ? { uri: image } : image}
+        className={`w-[56px] h-[56px] rounded-full ${bordered ? "border-[#FF6EC7] border-[2px]" : ""}`}
+      />
+      <Text
+        className="text-[10px] text-[#050404] text-center"
+        style={{ fontFamily: "Manrope_500Medium" }}
+        numberOfLines={1}
+      >
+        {title}
+      </Text>
+    </View>
+  );
+
+  return onPress ? <Pressable onPress={onPress}>{content}</Pressable> : content;
+};
+
+export const Item = ({ title, image }: Category) => (
+  <CategoryChip title={title} image={image} />
+);
+export const ServiceCategory = ({ title, image }: Category) => (
+  <CategoryChip title={title} image={image} bordered />
+);
+export const ProductCategory = ({ id, title, image }: Category) => (
+  <CategoryChip
+    title={title}
+    image={image}
+    onPress={() => router.push(`/productCategory/${id}`)}
+  />
+);
 
 type OrderThumbnailProps = {
   images: string[]; // array of image urls

@@ -10,12 +10,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from "react-native";
-import {
-  Ionicons,
-  Octicons,
-  MaterialCommunityIcons,
-  Feather,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useEffect, useState, useMemo, useCallback, memo } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -37,6 +32,8 @@ import { AppModal, chunkArray, EmptyList } from "@/components/reusables";
 import { useAuth } from "@/components/AuthContext";
 import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { DrawerActions, ParamListBase } from "@react-navigation/native";
+import { colors, radius, spacing } from "@/constants/theme";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type SectionType = {
   id: string;
@@ -70,6 +67,46 @@ type Product = {
   createdAt: string;
   updatedAt: string;
 };
+
+function CategorySkeleton() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface.page, paddingTop: Platform.OS === "android" ? 10 : 0 }}>
+      <View style={{ flexDirection: "row", gap: spacing.sm, paddingHorizontal: spacing.md, marginTop: spacing.sm, alignItems: "center" }}>
+        <Skeleton width={40} height={40} radius={radius.full} />
+        <Skeleton height={48} radius={radius.md} style={{ flex: 1 }} />
+        <Skeleton width={48} height={48} radius={radius.full} />
+      </View>
+      <View style={{ flexDirection: "row", flex: 1, marginTop: spacing.lg }}>
+        <View style={{ width: "22%", gap: spacing.lg, paddingHorizontal: spacing.xs }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <View key={i} style={{ alignItems: "center", gap: spacing.xs }}>
+              <Skeleton width={48} height={48} radius={radius.full} />
+              <Skeleton width={40} height={10} />
+            </View>
+          ))}
+        </View>
+        <View style={{ width: "78%", padding: spacing.xs, gap: spacing.lg }}>
+          <View style={{ gap: spacing.sm }}>
+            <Skeleton width={120} height={18} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {[0, 1, 2, 3].map((i) => (
+                <Skeleton key={i} width="47%" height={140} radius={radius.lg} />
+              ))}
+            </View>
+          </View>
+          <View style={{ gap: spacing.sm }}>
+            <Skeleton width={120} height={18} />
+            <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.sm }}>
+              {[0, 1].map((i) => (
+                <Skeleton key={i} width="47%" height={140} radius={radius.lg} />
+              ))}
+            </View>
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 // ---------- Main Tab Component ----------
 export default function Tab() {
@@ -331,7 +368,7 @@ export default function Tab() {
 
   if (user?.role === "rider") {
     return (
-      <SafeAreaView className="flex-1 bg-[#F8F8FF]" style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}>
+      <SafeAreaView className="flex-1 bg-[#FFF8FB]" style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}>
         <View className="px-4 py-3 border-b border-[#F3F3F3]">
           <Text className="text-[20px] text-[#050404]" style={{ fontFamily: "Manrope_700Bold" }}>Available Orders</Text>
           <Text className="text-[12px] text-[#585757] mt-1" style={{ fontFamily: "Manrope_400Regular" }}>Packaged orders ready for pickup</Text>
@@ -347,7 +384,7 @@ export default function Tab() {
             refreshing={availableLoading}
             ListEmptyComponent={
               <View className="flex-1 items-center justify-center pt-20">
-                <MaterialCommunityIcons name="package-variant" size={48} color="#FFD2EE" />
+                <Ionicons name="cube-outline" size={48} color="#FFD2EE" />
                 <Text className="text-[14px] text-[#585757] mt-3" style={{ fontFamily: "Manrope_500Medium" }}>No orders available right now</Text>
               </View>
             }
@@ -403,11 +440,7 @@ export default function Tab() {
 
   // ----------------- Loading State -----------------
   if (loading) {
-    return (
-      <View className="flex-1 justify-center items-center">
-        <ActivityIndicator size="large" color="#FF6EC7" />
-      </View>
-    );
+    return <CategorySkeleton />;
   }
   const listingsTabs = [
     { key: "active", label: "Active" },
@@ -417,7 +450,7 @@ export default function Tab() {
   // ----------------- Main UI -----------------
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
       {/* Search */}
@@ -429,22 +462,26 @@ export default function Tab() {
                 <Ionicons name="menu" size={24} color="#FF6EC7" />
               </View>
             </Pressable>
-            <View className="h-[48px] bg-white rounded-[4px] flex-row items-center px-[16px] flex-1">
-              <Octicons name="search" size={24} color="#B2B1B1" />
+            <View
+              style={{ borderRadius: radius.md }}
+              className="h-[48px] bg-white flex-row items-center px-[16px] flex-1"
+            >
+              <Ionicons name="search-outline" size={20} color={colors.text.muted} />
               <TextInput
                 placeholder="Search"
-                placeholderTextColor="#B2B1B1"
+                placeholderTextColor={colors.text.muted}
                 className="flex-1 mx-[8px]"
+                style={{ fontFamily: "Manrope_400Regular", fontSize: 15 }}
               />
-              <MaterialCommunityIcons
-                name="briefcase-search-outline"
-                size={24}
-                color="#B2B1B1"
+              <Ionicons
+                name="briefcase-outline"
+                size={20}
+                color={colors.text.muted}
               />
             </View>
 
             <View className="w-[48px] h-[48px] bg-white rounded-full justify-center items-center">
-              <Ionicons name="notifications-outline" size={24} color="black" />
+              <Ionicons name="notifications-outline" size={22} color={colors.text.primary} />
             </View>
           </View>
 
@@ -460,7 +497,7 @@ export default function Tab() {
             </View>
 
             {/* RIGHT SECTIONS */}
-            <View className="w-[78%] bg-[#F8F8FF] p-[6px]">
+            <View className="w-[78%] bg-[#FFF8FB] p-[6px]">
               <SectionList
                 sections={sections}
                 renderSectionHeader={renderSectionHeader}
@@ -481,7 +518,7 @@ export default function Tab() {
               className="h-[56px] bg-[#E60076] rounded-[14px] flex flex-row items-center justify-center gap-[8px]"
               onPress={() => router.push("/createListing")}
             >
-              <Feather name="plus" size={20} color="white" />
+              <Ionicons name="add-outline" size={20} color="white" />
               <Text
                 className="text-[#ffffff] text-[16px]"
                 style={{ fontFamily: "Manrope_400Regular" }}
@@ -490,7 +527,7 @@ export default function Tab() {
               </Text>
             </Pressable>
             <View className="h-[50.43px] bg-white  flex-row items-center px-[16px] w-full border-[#D1D5DC] border-[1px] rounded-[10px]">
-              <Octicons name="search" size={24} color="#B2B1B1" />
+              <Ionicons name="search-outline" size={24} color="#B2B1B1" />
               <TextInput
                 placeholder="Search your listings..."
                 placeholderTextColor="#B2B1B1"

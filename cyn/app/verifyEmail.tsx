@@ -1,103 +1,96 @@
-import {
-  Text,
-  View,
-  Image,
-  Pressable,
-  ScrollView,
-  KeyboardAvoidingView,
-  Platform,
-} from "react-native";
+import { View, Image, Pressable, ScrollView, KeyboardAvoidingView, Platform } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
-import CustomStatusBar from "@/components/statusbar";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
 import React from "react";
+import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { colors, radius, spacing } from "@/constants/theme";
 
 export default function VerifyEmailScreen() {
-  const logo = require("../assets/images/logo.png");
+  const logo = require("../assets/images/logo2.png");
   return (
-    <CustomStatusBar>
+    <SafeAreaView className="flex-1" edges={["top"]} style={{ backgroundColor: colors.surface.page }}>
+      <StatusBar style="dark" backgroundColor={colors.surface.page} />
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: "white" }}
+        style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <ScrollView className="" alwaysBounceVertical={false}>
-          <View className="">
-            <View className="px-4 flex flex-col bg-[#FF6EC7]">
-              <Link href={"/"}>
-                <Ionicons
-                  name="arrow-back-outline"
-                  size={24}
-                  color={"#FFFFFF"}
-                />
-              </Link>
+        <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+          <Link href={"/"} asChild>
+            <Pressable
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: radius.full,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.surface.card,
+              }}
+              hitSlop={12}
+            >
+              <Ionicons name="arrow-back-outline" size={22} color={colors.text.primary} />
+            </Pressable>
+          </Link>
+          <View style={{ alignItems: "center", marginTop: spacing.sm }}>
+            <Image source={logo} style={{ height: 40, resizeMode: "contain" }} />
+          </View>
+        </View>
 
-              <View className="flex justify-center items-center">
-                <Image source={logo} />
+        <ScrollView alwaysBounceVertical={false}>
+          <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.xl }}>
+            <View style={{ gap: spacing.xs }}>
+              <View
+                style={{
+                  width: 56,
+                  height: 56,
+                  borderRadius: radius.full,
+                  backgroundColor: colors.pink[50],
+                  alignItems: "center",
+                  justifyContent: "center",
+                  marginBottom: spacing.sm,
+                }}
+              >
+                <Ionicons name="mail-outline" size={26} color={colors.pink[500]} />
               </View>
+              <Text variant="pageTitleSm">Verify Email</Text>
+              <Text variant="body" color={colors.text.secondary}>
+                We have sent a verification email to
+              </Text>
+              <Text variant="bodyMedium">edwin***h@a*y.com</Text>
             </View>
 
-            <View className="flex flex-col  px-4 mt-5">
-              <View className="flex flex-col mb-[48px]">
-                <View className="flex flex-col mb-[24px]">
-                  <Text
-                    style={{ fontFamily: "Manrope_700Bold" }}
-                    className=" text-[24px] text-[#050404] mb-[8px]"
-                  >
-                    Verify Email
-                  </Text>
-                  <Text
-                    className=" text-[16px]"
-                    style={{ fontFamily: "Manrope_400Regular" }}
-                  >
-                    We have sent a verification email to
-                  </Text>
-                  <Text
-                    className="text-[16px]"
-                    style={{ fontFamily: "Manrope_400Regular" }}
-                  >
-                    edwin***h@a*y.com
-                  </Text>
-                </View>
-                <Text
-                  className=" text-[16px]"
-                  style={{ fontFamily: "Manrope_400Regular" }}
-                >
-                  Didn’t receive the email? Check spam folder or enter email
-                  address again
+            <Text variant="body" color={colors.text.secondary} style={{ marginTop: spacing.lg }}>
+              Didn't receive the email? Check spam folder or enter email
+              address again
+            </Text>
+
+            <View style={{ marginTop: spacing.xl, gap: spacing.lg }}>
+              <View style={{ gap: spacing.xs }}>
+                <Text variant="label" color={colors.text.secondary}>
+                  Email Address
                 </Text>
-              </View>
-              <View>
-                <View className="mb-[40px]">
-                  <Text
-                    className=" text-[16px] mb-[12px]"
-                    style={{ fontFamily: "Manrope_400Regular" }}
-                  >
-                    Email Address
-                  </Text>
-                  <View className="h-[48px] rounded-[4px] py-[13px] px-[16px] border-[#050404] border-[1px]">
-                    <Text
-                      style={{ fontFamily: "Manrope_400Regular" }}
-                      className=" text-[16px] "
-                    >
-                      edwinamah@azy.com
-                    </Text>
-                  </View>
+                <View
+                  style={{
+                    borderRadius: radius.md,
+                    borderWidth: 1,
+                    borderColor: colors.border.default,
+                    paddingHorizontal: spacing.md,
+                    paddingVertical: 13,
+                  }}
+                >
+                  <Text variant="body">edwinamah@azy.com</Text>
                 </View>
-                <Link href={"/login"} asChild>
-                  <Pressable className="bg-[#FF6EC7] h-[48px] rounded-[4px] justify-center">
-                    <Text
-                      className=" text-[16px] text-[#FFFFFF] text-center"
-                      style={{ fontFamily: "Manrope_500Medium" }}
-                    >
-                      Resend Email
-                    </Text>
-                  </Pressable>
-                </Link>
               </View>
+
+              <Link href={"/login"} asChild>
+                <Button>Resend Email</Button>
+              </Link>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </CustomStatusBar>
+    </SafeAreaView>
   );
 }

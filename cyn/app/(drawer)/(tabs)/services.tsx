@@ -11,14 +11,7 @@ import {
 } from "react-native";
 import { useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import {
-  Ionicons,
-  Octicons,
-  AntDesign,
-  Entypo,
-  Feather,
-  MaterialCommunityIcons,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import {
   createWithdrawalRequest,
@@ -50,12 +43,43 @@ import { ProvidersMap } from "@/components/ProvidersMap";
 
 import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { DrawerActions, ParamListBase } from "@react-navigation/native";
+import { colors, radius, spacing } from "@/constants/theme";
+import { Skeleton } from "@/components/ui/Skeleton";
 
 type Filters = {
   homeService: boolean;
   availableNow: boolean;
   maxDistanceKm: number;
 };
+
+function ServicesSkeleton() {
+  return (
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: colors.surface.page, paddingTop: Platform.OS === "android" ? 10 : 0 }}
+    >
+      <View style={{ padding: spacing.md, backgroundColor: "#fff", gap: spacing.sm }}>
+        <Skeleton width={180} height={18} />
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <Skeleton width={40} height={40} radius={radius.full} />
+          <Skeleton height={50} radius={radius.full} style={{ flex: 1 }} />
+        </View>
+      </View>
+      <View style={{ padding: spacing.md, gap: spacing.md }}>
+        {[0, 1, 2, 3].map((i) => (
+          <View key={i} style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
+            <Skeleton width={72} height={72} radius={radius.lg} />
+            <View style={{ flex: 1, gap: spacing.xs }}>
+              <Skeleton width="60%" height={16} />
+              <Skeleton width="40%" height={12} />
+              <Skeleton width="30%" height={12} />
+            </View>
+          </View>
+        ))}
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export default function Tab() {
   const [userLat, setUserLat] = useState<number | null>(null);
@@ -236,11 +260,7 @@ export default function Tab() {
     </View>
   );
   if (loading) {
-    return (
-      <View className="flex-1 items-center justify-center">
-        <ActivityIndicator size="large" color="#FF6EC7" />
-      </View>
-    );
+    return <ServicesSkeleton />;
   }
   return (
     <SafeAreaView
@@ -263,7 +283,7 @@ export default function Tab() {
                 </View>
               </Pressable>
               <View className="flex-row items-center h-[50px] bg-white rounded-full px-4 border border-[#D1D5DC] flex-1">
-                <Octicons name="search" size={22} color="#B2B1B1" />
+                <Ionicons name="search-outline" size={22} color="#B2B1B1" />
                 <TextInput
                   placeholder="Search"
                   placeholderTextColor="#B2B1B1"
@@ -290,8 +310,8 @@ export default function Tab() {
                     open ? "bg-[#F6339A]" : "bg-[#F3F4F6]"
                   }`}
                 >
-                  <Octicons
-                    name="filter"
+                  <Ionicons
+                    name="filter-outline"
                     size={16}
                     color={filter ? "#fff" : "#364153"}
                   />
@@ -304,7 +324,7 @@ export default function Tab() {
                       page === "list" ? "bg-white" : ""
                     }`}
                   >
-                    <AntDesign name="unordered-list" size={16} />
+                    <Ionicons name="list-outline" size={16} />
                   </Pressable>
 
                   <Pressable
@@ -313,7 +333,7 @@ export default function Tab() {
                       page === "map" ? "bg-white" : ""
                     }`}
                   >
-                    <Entypo name="map" size={16} />
+                    <Ionicons name="map-outline" size={16} />
                   </Pressable>
                 </View>
               </View>
@@ -337,6 +357,9 @@ export default function Tab() {
                       description={item.description}
                       businessHours={item.businessHours}
                       businessAddress={item.businessAddress}
+                      rating={item.rating}
+                      totalRatings={item.totalRatings}
+                      isVerified={item.isVerified}
                     />
                   )}
                   ListEmptyComponent={
@@ -374,8 +397,8 @@ export default function Tab() {
                   className="h-[48px] bg-[#E60076] rounded-[14px] flex flex-row items-center justify-center gap-[8px] px-[24px]"
                   onPress={() => setOpenWithdraw(true)}
                 >
-                  <MaterialCommunityIcons
-                    name="arrow-top-right"
+                  <Ionicons
+                    name="arrow-up-outline"
                     size={20}
                     color="white"
                   />
@@ -391,7 +414,7 @@ export default function Tab() {
                 <View className="w-[48%] mb-4">
                   <StatCardThree
                     icon={
-                      <Feather name="dollar-sign" size={16} color="black" />
+                      <Ionicons name="cash-outline" size={16} color="#101828" />
                     }
                     value={`₦${stats.pendingRevenue || 0}`}
                     label="Pending"
@@ -400,7 +423,7 @@ export default function Tab() {
 
                 <View className="w-[48%] mb-4">
                   <StatCardThree
-                    icon={<Feather name="calendar" size={16} color="black" />}
+                    icon={<Ionicons name="calendar-outline" size={16} color="#101828" />}
                     value={stats.totalRevenue ? `₦${stats.totalRevenue}` : "₦0"}
                     label="Total Earnings"
                   />
@@ -443,7 +466,7 @@ export default function Tab() {
                 })}
               </View>
               <View className="h-[50.43px] bg-[#F9FAFB]  flex-row items-center px-[16px] w-full border-[#E5E7EB] border-[1px] rounded-[10px]">
-                <Octicons name="search" size={24} color="#B2B1B1" />
+                <Ionicons name="search-outline" size={24} color="#B2B1B1" />
                 <TextInput
                   placeholder="Search..."
                   placeholderTextColor="#B2B1B1"

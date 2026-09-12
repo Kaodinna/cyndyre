@@ -27,6 +27,23 @@ function addDays(dateStr: string, days: number): string {
   return d.toISOString().split("T")[0];
 }
 
+function daysBetween(fromStr: string, toStr: string): number {
+  const from = new Date(fromStr + "T00:00:00");
+  const to = new Date(toStr + "T00:00:00");
+  return Math.round((to.getTime() - from.getTime()) / (1000 * 60 * 60 * 24));
+}
+
+// Rolls the saved last-period date forward by whole cycles to the most
+// recent cycle start on or before today, so predictions stay current even
+// after the originally saved date's cycle has passed.
+function getCurrentCycleStart(lastPeriodDate: string, cycleLength: number): string {
+  const todayStr = new Date().toISOString().split("T")[0];
+  const daysSince = daysBetween(lastPeriodDate, todayStr);
+  if (daysSince <= 0) return lastPeriodDate;
+  const cyclesElapsed = Math.floor(daysSince / cycleLength);
+  return addDays(lastPeriodDate, cyclesElapsed * cycleLength);
+}
+
 function formatPretty(dateStr?: string | null) {
   if (!dateStr) return "";
   const d = new Date(dateStr + "T00:00:00");
@@ -36,10 +53,11 @@ function formatPretty(dateStr?: string | null) {
 function buildMarkedDates(savedDate: string | null, periodLength: number, cycleLength: number) {
   if (!savedDate) return {};
   const marks: Record<string, any> = {};
+  const cycleStart = getCurrentCycleStart(savedDate, cycleLength);
 
-  // Mark the current period window (pink)
+  // Mark the current/most recent period window (pink)
   for (let i = 0; i < periodLength; i++) {
-    const d = addDays(savedDate, i);
+    const d = addDays(cycleStart, i);
     marks[d] = {
       startingDay: i === 0,
       endingDay: i === periodLength - 1,
@@ -49,7 +67,7 @@ function buildMarkedDates(savedDate: string | null, periodLength: number, cycleL
   }
 
   // Mark ovulation day (purple)
-  const ovulationDay = addDays(savedDate, cycleLength - 14);
+  const ovulationDay = addDays(cycleStart, cycleLength - 14);
   marks[ovulationDay] = {
     selected: true,
     selectedColor: "#8B5CF6",
@@ -57,7 +75,7 @@ function buildMarkedDates(savedDate: string | null, periodLength: number, cycleL
   };
 
   // Mark predicted next period start (lighter pink)
-  const nextPeriod = addDays(savedDate, cycleLength);
+  const nextPeriod = addDays(cycleStart, cycleLength);
   marks[nextPeriod] = {
     selected: true,
     selectedColor: "#FBBF24",
@@ -101,15 +119,16 @@ export default function PeriodTrackerScreen() {
 
   const predictions = useMemo(() => {
     if (!savedDate) return null;
-    const nextPeriod = addDays(savedDate, cycleLength);
-    const ovulation = addDays(savedDate, cycleLength - 14);
-    const fertileStart = addDays(savedDate, cycleLength - 19);
-    const fertileEnd = addDays(savedDate, cycleLength - 10);
+    const cycleStart = getCurrentCycleStart(savedDate, cycleLength);
+    const nextPeriod = addDays(cycleStart, cycleLength);
+    const ovulation = addDays(cycleStart, cycleLength - 14);
+    const fertileStart = addDays(cycleStart, cycleLength - 19);
+    const fertileEnd = addDays(cycleStart, cycleLength - 10);
     return { nextPeriod, ovulation, fertileStart, fertileEnd };
   }, [savedDate, cycleLength]);
 
   const markedDates = useMemo(() => {
-    if (draftDate && !savedDate) {
+    if (draftDate && draftDate !== savedDate) {
       return {
         [draftDate]: { selected: true, selectedColor: PINK, selectedTextColor: "#FFF" },
       };
@@ -185,7 +204,7 @@ export default function PeriodTrackerScreen() {
               current={draftDate ?? savedDate ?? undefined}
               onDayPress={(day) => setDraftDate(day.dateString)}
               markedDates={markedDates}
-              markingType={savedDate ? "period" : "simple"}
+              markingType="period"
               theme={{
                 arrowColor: PINK,
                 todayTextColor: PINK_DARK,

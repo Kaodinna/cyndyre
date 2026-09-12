@@ -12,15 +12,7 @@ import {
   StatusBar,
   Alert,
 } from "react-native";
-import {
-  Ionicons,
-  Octicons,
-  MaterialCommunityIcons,
-  Feather,
-  MaterialIcons,
-  Entypo,
-  AntDesign,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 
 import ImageSlider from "@/components/imaageSlider";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
@@ -76,11 +68,53 @@ import { DrawerActions } from "@react-navigation/native";
 import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import type { ParamListBase } from "@react-navigation/native";
 import { useAuth } from "@/components/AuthContext";
+import { colors, radius, shadow, spacing } from "@/constants/theme";
+import { Skeleton } from "@/components/ui/Skeleton";
 const images = [
   "https://picsum.photos/id/11/200/300",
   "https://picsum.photos/id/10/200/300",
   "https://picsum.photos/id/12/200/300",
 ];
+
+function HomeSkeleton() {
+  return (
+    <View style={{ flex: 1, backgroundColor: colors.surface.page, paddingTop: Platform.OS === "android" ? 10 : 0 }}>
+      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Skeleton width={40} height={40} radius={radius.full} />
+          <Skeleton width={100} height={28} />
+          <Skeleton width={40} height={40} radius={radius.full} />
+        </View>
+      </View>
+      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.lg, gap: spacing.lg }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <Skeleton height={48} radius={radius.md} style={{ flex: 1 }} />
+          <Skeleton width={48} height={48} radius={radius.full} />
+        </View>
+        <Skeleton height={160} radius={radius.lg} />
+        <View style={{ gap: spacing.sm }}>
+          <Skeleton width={160} height={20} />
+          <View style={{ flexDirection: "row", gap: spacing.md }}>
+            {[0, 1, 2, 3].map((i) => (
+              <View key={i} style={{ alignItems: "center", gap: spacing.xs }}>
+                <Skeleton width={64} height={64} radius={radius.full} />
+                <Skeleton width={56} height={12} />
+              </View>
+            ))}
+          </View>
+        </View>
+        <View style={{ gap: spacing.sm }}>
+          <Skeleton width={160} height={20} />
+          <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md }}>
+            {[0, 1, 2, 3].map((i) => (
+              <Skeleton key={i} width="47%" height={180} radius={radius.lg} />
+            ))}
+          </View>
+        </View>
+      </View>
+    </View>
+  );
+}
 
 export default function Tab() {
   const profilepix = require("@/assets/images/profilePhoto.jpg");
@@ -441,7 +475,7 @@ export default function Tab() {
   if (user?.role === "rider") {
     return (
       <SafeAreaView
-        className="flex-1 bg-[#F8F8FF]"
+        className="flex-1 bg-[#FFF8FB]"
         style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
       >
         <View className="px-4 py-3 flex flex-row justify-between items-center border-b border-[#F3F3F3]">
@@ -588,16 +622,11 @@ export default function Tab() {
   }
   // ────────────────────────────────────────────────────────────────────────
 
-  if (loading)
-    return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#FF6EC7" />
-      </View>
-    );
+  if (loading) return <HomeSkeleton />;
 
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
       <StatusBar barStyle="dark-content" />
@@ -670,19 +699,20 @@ export default function Tab() {
           <View className="pt-2 px-4">
             <View className="flex flex-row gap-2 justify-between pr-4 mb-4">
               <View
-                style={[styles.card]}
-                className="flex flex-row h-[48px] items-center bg-white rounded-[4px] py-[13px] px-[16px] w-[80%]"
+                style={[styles.card, { borderRadius: radius.md }]}
+                className="flex flex-row h-[48px] items-center bg-white py-[13px] px-[16px] w-[80%]"
               >
-                <Octicons name="search" size={24} color="#B2B1B1" />
+                <Ionicons name="search-outline" size={20} color={colors.text.muted} />
                 <TextInput
                   placeholder="Search"
-                  placeholderTextColor="#B2B1B1"
+                  placeholderTextColor={colors.text.muted}
                   className="flex-1 mx-[8px]"
+                  style={{ fontFamily: "Manrope_400Regular", fontSize: 15 }}
                 />
-                <MaterialCommunityIcons
-                  name="briefcase-search-outline"
-                  size={24}
-                  color="#B2B1B1"
+                <Ionicons
+                  name="briefcase-outline"
+                  size={20}
+                  color={colors.text.muted}
                 />
               </View>
 
@@ -694,8 +724,8 @@ export default function Tab() {
                   >
                     <Ionicons
                       name="notifications-outline"
-                      size={24}
-                      color="black"
+                      size={22}
+                      color={colors.text.primary}
                     />
                   </View>
                 </Link>
@@ -782,7 +812,7 @@ export default function Tab() {
                 <View className="w-[48%] mb-4">
                   <StatCard
                     icon={
-                      <Feather name="dollar-sign" size={24} color="black" />
+                      <Ionicons name="cash-outline" size={24} color="black" />
                     }
                     value={`₦${stats?.totalRevenue}`}
                     label="Total Revenue"
@@ -792,7 +822,7 @@ export default function Tab() {
                 {/* Box 2 */}
                 <View className="w-[48%] mb-4">
                   <StatCard
-                    icon={<Feather name="calendar" size={24} color="black" />}
+                    icon={<Ionicons name="calendar-outline" size={24} color="black" />}
                     value={`${stats?.totalBookings}`}
                     label="Bookings"
                   />
@@ -802,8 +832,8 @@ export default function Tab() {
                 <View className="w-[48%] mb-4">
                   <StatCard
                     icon={
-                      <MaterialCommunityIcons
-                        name="clock-time-four-outline"
+                      <Ionicons
+                        name="time-outline"
                         size={24}
                         color="black"
                       />
@@ -817,8 +847,8 @@ export default function Tab() {
                 <View className="w-[48%] mb-4">
                   <StatCard
                     icon={
-                      <MaterialIcons
-                        name="chat-bubble-outline"
+                      <Ionicons
+                        name="chatbubble-outline"
                         size={24}
                         color="black"
                       />
@@ -877,7 +907,7 @@ export default function Tab() {
                   <View className="w-[48%] mb-4">
                     <QuickActions
                       icon={
-                        <Entypo name="add-to-list" size={24} color="#F6339A" />
+                        <Ionicons name="add-circle-outline" size={24} color="#F6339A" />
                       }
                       value="New Listing"
                       route="createListing"
@@ -888,7 +918,7 @@ export default function Tab() {
                   <View className="w-[48%] mb-4">
                     <QuickActions
                       icon={
-                        <Feather name="calendar" size={24} color="#F6339A" />
+                        <Ionicons name="calendar-outline" size={24} color="#F6339A" />
                       }
                       value="Availability"
                       route="availabilityScreen"
@@ -899,7 +929,7 @@ export default function Tab() {
                   <View className="w-[48%] mb-4">
                     <QuickActions
                       icon={
-                        <Feather name="dollar-sign" size={24} color="#F6339A" />
+                        <Ionicons name="cash-outline" size={24} color="#F6339A" />
                       }
                       value="Payments"
                       route="services"
@@ -910,8 +940,8 @@ export default function Tab() {
                   <View className="w-[48%] mb-4">
                     <QuickActions
                       icon={
-                        <MaterialIcons
-                          name="chat-bubble-outline"
+                        <Ionicons
+                          name="chatbubble-outline"
                           size={24}
                           color="#F6339A"
                         />
@@ -926,7 +956,7 @@ export default function Tab() {
           {user && user.role === "businessOwner" && state === "bookings" && (
             <View className="px-4 pt-4 flex flex-col gap-[24px] ">
               <View className="flex flex-row h-[50px] items-center  px-[16px] w-full border-[#E5E7EB] border-[1px] rounded-[14px]">
-                <Octicons name="search" size={24} color="#B2B1B1" />
+                <Ionicons name="search-outline" size={24} color="#B2B1B1" />
                 <TextInput
                   placeholder="Search bookings..."
                   placeholderTextColor="#B2B1B1"
@@ -992,7 +1022,7 @@ export default function Tab() {
                 {/* Box 1 */}
                 <View className="w-[48%] mb-4">
                   <StatCardTwo
-                    icon={<Feather name="users" size={24} color="#4A5565" />}
+                    icon={<Ionicons name="people-outline" size={24} color="#4A5565" />}
                     value={bookingStats?.bookingStats?.totalBookings}
                     label="Total Bookings"
                   />
@@ -1002,7 +1032,7 @@ export default function Tab() {
                 <View className="w-[48%] mb-4">
                   <StatCardTwo
                     icon={
-                      <Feather name="check-circle" size={24} color="#4A5565" />
+                      <Ionicons name="checkmark-circle-outline" size={24} color="#4A5565" />
                     }
                     value={bookingStats?.bookingStats?.completedBookings}
                     label="Completed Bookings"
@@ -1012,7 +1042,7 @@ export default function Tab() {
                 {/* Box 3 */}
                 <View className="w-[48%] mb-4">
                   <StatCardTwo
-                    icon={<Feather name="users" size={24} color="#4A5565" />}
+                    icon={<Ionicons name="people-outline" size={24} color="#4A5565" />}
                     value={bookingStats?.bookingStats?.upcomingBookings}
                     label="Upcoming Bookings"
                   />
@@ -1021,7 +1051,7 @@ export default function Tab() {
                 {/* Box 4 */}
                 <View className="w-[48%] mb-4">
                   <StatCardTwo
-                    icon={<AntDesign name="star" size={24} color="#FFC107" />}
+                    icon={<Ionicons name="star" size={24} color="#FFC107" />}
                     value={bookingStats?.bookingStats?.completionRate}
                     label="Completion Rate"
                   />

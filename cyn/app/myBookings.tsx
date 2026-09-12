@@ -13,7 +13,7 @@ import {
 } from "react-native";
 import { useEffect, useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
 import {
   cancelBooking,
@@ -215,7 +215,7 @@ export default function Tab() {
   return (
     <SafeAreaView
       edges={["bottom"]}
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 40 : 0 }}
     >
       <View className="mt-4 mx-4">
@@ -224,7 +224,7 @@ export default function Tab() {
       <ScrollView className=" flex flex-col ">
         {serviceProvicders.length > 0 && (
           <View className="bg-[#FEF6E8] my-[24px] mx-4  border-[#E5E7EB] border-[1.24px] p-[16px] rounded-[10px] gap-[12px] flex flex-row">
-            <MaterialIcons name="error-outline" size={20} color="#FD8905" />
+            <Ionicons name="alert-circle-outline" size={20} color="#FD8905" />
             <View className="flex flex-col gap-[4px] flex-1">
               <Text
                 className="text-[#101828] text-[14px]"
@@ -339,10 +339,10 @@ export default function Tab() {
                   onPress={() => {
                     setModalType("cancel");
                   }}
-                  className="h-[36px]  rounded-[10px] border-[#D97474] border-[1.24px] items-center justify-center flex-1"
+                  className="h-[36px]  rounded-[10px] border-[#F04438] border-[1.24px] items-center justify-center flex-1"
                 >
                   <Text
-                    className="text-[#EB001B] text-[14px]"
+                    className="text-[#F04438] text-[14px]"
                     style={{ fontFamily: "Manrope_400Regular" }}
                   >
                     Cancel Booking
@@ -374,7 +374,7 @@ export default function Tab() {
                   </Pressable>
                   <Pressable
                     onPress={() => handleSubmit()}
-                    className="bg-[#D22C2C] h-[36px]  rounded-[10px] items-center justify-center flex-1"
+                    className="bg-[#F04438] h-[36px]  rounded-[10px] items-center justify-center flex-1"
                   >
                     <Text
                       className="text-[#FFFFFF] text-[14px]"
@@ -413,7 +413,7 @@ export default function Tab() {
                   onPress={reschedule}
                   disabled={isRescheduleDisabled}
                   className={`h-[37px] rounded-[10px] items-center justify-center flex-1 ${
-                    isRescheduleDisabled ? "bg-gray-400" : "bg-[#FF6EC7]"
+                    isRescheduleDisabled ? "bg-[#D0D5DD]" : "bg-[#FF6EC7]"
                   }`}
                 >
                   <Text

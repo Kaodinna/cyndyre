@@ -40,11 +40,34 @@ import {
   getServiceCategories,
   signUpServiceProvider,
   signUpRider,
+  googleLogin,
 } from "@/services/api/request";
 import { Category } from "@/types/type";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { useAuth } from "@/components/AuthContext";
+import { useGoogleAuth, isGoogleAuthConfigured } from "@/hooks/use-google-auth";
+import { Text as UIText } from "@/components/ui/Text";
+import { Button as UIButton } from "@/components/ui/Button";
+import { colors, spacing } from "@/constants/theme";
+import { SERVER_URL } from "@/utils/axios/axios";
+
+function inputStyle(filled: boolean) {
+  return {
+    borderRadius: 12,
+    borderWidth: 1,
+    borderColor: filled ? colors.text.primary : colors.border.default,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 13,
+    fontFamily: "Manrope_400Regular",
+    fontSize: 15,
+    color: colors.text.primary,
+  } as const;
+}
 
 export default function SignupScreen() {
+  const baseUrl = `${SERVER_URL}/api/v1`;
+  const { login } = useAuth();
+  const [googleRequest, googleResponse, promptGoogleAuth] = useGoogleAuth();
   const [selectedCategories, setSelectedCategories] = useState<string[]>([]);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [isRepeatPasswordVisible, setIsRepeatPasswordVisible] = useState(false);
@@ -215,9 +238,47 @@ export default function SignupScreen() {
     errors.agreeToTerms,
   ]);
 
+  useEffect(() => {
+    const handleGoogleResponse = async () => {
+      if (googleResponse?.type !== "success") {
+        if (googleResponse?.type === "error") {
+          Alert.alert("Error!", "Google sign-in failed. Please try again.");
+        }
+        return;
+      }
+
+      const idToken = googleResponse.authentication?.idToken;
+      if (!idToken) {
+        Alert.alert("Error!", "Could not get Google credentials. Please try again.");
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const response = await googleLogin(idToken);
+        await login({
+          accessToken: response.data.data.accessToken,
+          role: (response.data.data.user as any).role,
+          fullName: (response.data.data.user as any).fullName,
+          email: (response.data.data.user as any).email,
+          id: (response.data.data.user as any).id,
+        });
+        router.push("/(drawer)/(tabs)");
+      } catch (error: any) {
+        const errorMessage =
+          error.response?.data?.message ?? "Google sign-in failed. Please try again.";
+        Alert.alert("Error!", errorMessage);
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    handleGoogleResponse();
+  }, [googleResponse]);
+
   const google = require("../assets/images/Google - Original.jpg");
   const apple = require("../assets/images/Apple - Original-2.jpg");
-  const logo = require("../assets/images/logo.png");
+  const logo = require("../assets/images/logo2.png");
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -282,11 +343,7 @@ export default function SignupScreen() {
     };
     try {
       setLoading(true);
-      const response = await axios.post(
-        // "https://users-piolifeng-be-staging.onrender.com/api/v1/auth/register",
-        "https://cynderallabackend-production-ab60.up.railway.app/api/v1/auth/register",
-        rest,
-      );
+      const response = await axios.post(`${baseUrl}/auth/register`, rest);
 
       if (response.status === 201) {
         Alert.alert("Success!", "Signup successful.  You can now login.");
@@ -410,7 +467,9 @@ export default function SignupScreen() {
         setRiderApiError(response.message || "Failed to sign up. Please try again.");
       }
     } catch (err: any) {
-      setRiderApiError(err.message || "Something went wrong. Please try again.");
+      setRiderApiError(
+        err.response?.data?.message ?? err.message ?? "Something went wrong. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -587,7 +646,9 @@ export default function SignupScreen() {
     } catch (error: any) {
       // 5️⃣ Network / unexpected errors
       console.error("Error submitting form:", error);
-      setApiError(error.message || "Something went wrong. Please try again.");
+      setApiError(
+        error.response?.data?.message ?? error.message ?? "Something went wrong. Please try again.",
+      );
     } finally {
       setLoading(false);
     }
@@ -700,44 +761,28 @@ export default function SignupScreen() {
           >
             {role === "customer" && (
               <View className="mb-36">
-                <View className="flex flex-col gap-[8px] px-4 mt-5">
-                  <Text
-                    style={{ fontFamily: "Manrope_700Bold" }}
-                    className=" text-[24px] text-[#050404]"
-                  >
-                    Create account
-                  </Text>
+                <View style={{ gap: spacing.xs, paddingHorizontal: spacing.md, marginTop: spacing.sm }}>
+                  <UIText variant="pageTitleSm">Create account</UIText>
                   <View className="flex flex-row items-center">
-                    <Text
-                      className="text-[16px]"
-                      style={{ fontFamily: "Manrope_400Regular" }}
-                    >
+                    <UIText variant="body" color={colors.text.secondary}>
                       Already have an account?
-                    </Text>
+                    </UIText>
                     <Link href={"/login"} asChild>
-                      <Pressable className="m-0 p-0">
-                        <Text
-                          className="text-[#312ECB] text-[16px] ml-1"
-                          style={{ fontFamily: "Manrope_400Regular" }}
-                        >
+                      <Pressable>
+                        <UIText variant="bodyMedium" color={colors.pink[700]} style={{ marginLeft: 4 }}>
                           Login
-                        </Text>
+                        </UIText>
                       </Pressable>
                     </Link>
                   </View>
                 </View>
-                <View className="flex flex-col px-4 mt-10">
-                  <View className="flex flex-col mb-[40px]">
-                    <View className="flex flex-col mb-[40px]">
-                      <View className="flex flex-col mb-[16px]">
-                        <Text
-                          style={{
-                            fontFamily: "Manrope_400Regular",
-                          }}
-                          className="text-[16px] mb-[12px]"
-                        >
+                <View style={{ paddingHorizontal: spacing.md, marginTop: spacing.xl }}>
+                  <View style={{ gap: spacing.md, marginBottom: spacing.lg }}>
+                    <View style={{ gap: spacing.md }}>
+                      <View style={{ gap: spacing.xs }}>
+                        <UIText variant="label" color={colors.text.secondary}>
                           Full Name
-                        </Text>
+                        </UIText>
                         <Controller
                           control={control}
                           rules={{
@@ -745,42 +790,26 @@ export default function SignupScreen() {
                           }}
                           render={({ field: { onChange, value } }) => (
                             <TextInput
-                              placeholderTextColor={"#B2B1B1"}
+                              placeholderTextColor={colors.text.muted}
                               onChangeText={onChange}
                               value={value}
                               placeholder="Input your first  name"
-                              className={`rounded-[4px] border-[1px] px-[16px] py-[13px] ${
-                                !value ? "border-[#B2B1B1]" : "border-[#050404]"
-                              }`}
+                              style={inputStyle(!!value)}
                             />
                           )}
                           name="fullName"
                         />
-                        <Animated.View
-                          style={{
-                            opacity: fadeAnim,
-                          }}
-                        >
-                          <Text
-                            className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-2"
-                            style={{
-                              fontFamily: "Manrope_400Regular",
-                            }}
-                          >
+                        <Animated.View style={{ opacity: fadeAnim }}>
+                          <UIText variant="caption" color={colors.status.error}>
                             {errors.fullName ? errors.fullName.message : "   "}
-                          </Text>
+                          </UIText>
                         </Animated.View>
                       </View>
 
-                      <View className="flex flex-col mb-[16px]">
-                        <Text
-                          style={{
-                            fontFamily: "Manrope_400Regular",
-                          }}
-                          className=" text-[16px] mb-[12px]"
-                        >
+                      <View style={{ gap: spacing.xs }}>
+                        <UIText variant="label" color={colors.text.secondary}>
                           Email Address
-                        </Text>
+                        </UIText>
                         <Controller
                           control={control}
                           rules={{
@@ -788,40 +817,26 @@ export default function SignupScreen() {
                           }}
                           render={({ field: { onChange, value } }) => (
                             <TextInput
-                              placeholderTextColor={"#B2B1B1"}
+                              placeholderTextColor={colors.text.muted}
                               keyboardType="email-address"
                               onChangeText={onChange}
                               value={value}
                               placeholder="Input your email address"
-                              className={`rounded-[4px] border-[1px] px-[16px] py-[13px] ${
-                                !value ? "border-[#B2B1B1]" : "border-[#050404]"
-                              }`}
+                              style={inputStyle(!!value)}
                             />
                           )}
                           name="email"
                         />
-                        <Animated.View
-                          style={{
-                            opacity: fadeAnim,
-                          }}
-                        >
-                          <Text
-                            className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-2"
-                            style={{
-                              fontFamily: "Manrope_400Regular",
-                            }}
-                          >
+                        <Animated.View style={{ opacity: fadeAnim }}>
+                          <UIText variant="caption" color={colors.status.error}>
                             {errors.email ? errors.email.message : "   "}
-                          </Text>
+                          </UIText>
                         </Animated.View>
                       </View>
-                      <View className="flex flex-col mb-[16px]">
-                        <Text
-                          style={{ fontFamily: "Manrope_400Regular" }}
-                          className="text-[16px] mb-[12px]"
-                        >
+                      <View style={{ gap: spacing.xs }}>
+                        <UIText variant="label" color={colors.text.secondary}>
                           Gender
-                        </Text>
+                        </UIText>
 
                         <Controller
                           control={control}
@@ -830,27 +845,28 @@ export default function SignupScreen() {
                           }}
                           name="gender"
                           render={({ field: { value, onChange } }) => (
-                            <View className="flex flex-row gap-[12px]">
+                            <View style={{ flexDirection: "row", gap: spacing.sm }}>
                               {["male", "female"].map((option) => (
                                 <Pressable
                                   key={option}
                                   onPress={() => onChange(option)}
-                                  className={`flex-1 py-[12px] rounded-[4px]  items-center ${
-                                    value === option
-                                      ? " bg-[#FF6EC7] "
-                                      : "border-[#B2B1B1] border-[1px]"
-                                  }`}
+                                  style={{
+                                    flex: 1,
+                                    paddingVertical: spacing.sm,
+                                    borderRadius: 12,
+                                    alignItems: "center",
+                                    backgroundColor: value === option ? colors.pink[500] : "transparent",
+                                    borderWidth: value === option ? 0 : 1,
+                                    borderColor: colors.border.default,
+                                  }}
                                 >
-                                  <Text
-                                    className={`text-[14px] capitalize ${
-                                      value === option
-                                        ? "text-white "
-                                        : "text-[#050404]  "
-                                    }`}
-                                    style={{ fontFamily: "Manrope_500Medium" }}
+                                  <UIText
+                                    variant="bodyMedium"
+                                    color={value === option ? colors.white : colors.text.primary}
+                                    style={{ textTransform: "capitalize" }}
                                   >
                                     {option}
-                                  </Text>
+                                  </UIText>
                                 </Pressable>
                               ))}
                             </View>
@@ -858,140 +874,87 @@ export default function SignupScreen() {
                         />
 
                         <Animated.View style={{ opacity: fadeAnim }}>
-                          <Text
-                            className="text-[10px] text-[#FF0000] mt-2"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
+                          <UIText variant="caption" color={colors.status.error}>
                             {errors.gender ? errors.gender.message : "   "}
-                          </Text>
+                          </UIText>
                         </Animated.View>
                       </View>
 
-                      <View className="flex flex-col mb-[16px]">
-                        <Text
-                          style={{
-                            fontFamily: "Manrope_400Regular",
-                          }}
-                          className=" text-[16px] mb-[12px]"
-                        >
+                      <View style={{ gap: spacing.xs }}>
+                        <UIText variant="label" color={colors.text.secondary}>
                           Password
-                        </Text>
+                        </UIText>
                         <Controller
                           control={control}
                           rules={{
                             required: true,
                           }}
                           render={({ field: { onChange, value } }) => (
-                            <View
-                              className={`rounded-[4px] border-[1px] px-[16px] py-[13px] flex flex-row items-center ${
-                                !value ? "border-[#B2B1B1]" : "border-[#050404]"
-                              }`}
-                            >
+                            <View style={[inputStyle(!!value), { flexDirection: "row", alignItems: "center" }]}>
                               <TextInput
-                                style={{
-                                  flex: 1,
-                                }}
-                                placeholderTextColor={"#B2B1B1"}
+                                style={{ flex: 1, fontFamily: "Manrope_400Regular", fontSize: 15 }}
+                                placeholderTextColor={colors.text.muted}
                                 onChangeText={onChange}
                                 value={value}
                                 secureTextEntry={!isPasswordVisible}
                                 placeholder="Input your password"
                               />
-                              <Pressable
-                                onPress={() =>
-                                  setIsPasswordVisible(!isPasswordVisible)
-                                }
-                              >
-                                <MaterialCommunityIcons
-                                  name={isPasswordVisible ? "eye" : "eye-off"}
+                              <Pressable onPress={() => setIsPasswordVisible(!isPasswordVisible)}>
+                                <Ionicons
+                                  name={isPasswordVisible ? "eye-outline" : "eye-off-outline"}
                                   size={20}
-                                  color="#ADBED8"
+                                  color={colors.text.muted}
                                 />
                               </Pressable>
                             </View>
                           )}
                           name="password"
                         />
-                        <Animated.View
-                          style={{
-                            opacity: fadeAnim,
-                          }}
-                        >
-                          <Text
-                            className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-2"
-                            style={{
-                              fontFamily: "Manrope_400Regular",
-                            }}
-                          >
+                        <Animated.View style={{ opacity: fadeAnim }}>
+                          <UIText variant="caption" color={colors.status.error}>
                             {errors.password ? errors.password.message : "   "}
-                          </Text>
+                          </UIText>
                         </Animated.View>
                       </View>
-                      <View className="flex flex-col mb-[16px]">
-                        <Text
-                          style={{
-                            fontFamily: "Manrope_400Regular",
-                          }}
-                          className=" text-[16px] mb-[12px]"
-                        >
+                      <View style={{ gap: spacing.xs }}>
+                        <UIText variant="label" color={colors.text.secondary}>
                           Confirm Password
-                        </Text>
+                        </UIText>
                         <Controller
                           control={control}
                           rules={{
                             required: true,
                           }}
                           render={({ field: { onChange, value } }) => (
-                            <View
-                              className={`rounded-[4px] border-[1px] px-[16px] py-[13px] flex flex-row items-center ${
-                                !value ? "border-[#B2B1B1]" : "border-[#050404]"
-                              }`}
-                            >
+                            <View style={[inputStyle(!!value), { flexDirection: "row", alignItems: "center" }]}>
                               <TextInput
-                                style={{
-                                  flex: 1,
-                                }}
-                                placeholderTextColor={"#B2B1B1"}
+                                style={{ flex: 1, fontFamily: "Manrope_400Regular", fontSize: 15 }}
+                                placeholderTextColor={colors.text.muted}
                                 onChangeText={onChange}
                                 value={value}
                                 secureTextEntry={!isRepeatPasswordVisible}
                                 placeholder="Input your password for confirmation"
                               />
                               <Pressable
-                                onPress={() =>
-                                  setIsRepeatPasswordVisible(
-                                    !isRepeatPasswordVisible,
-                                  )
-                                }
+                                onPress={() => setIsRepeatPasswordVisible(!isRepeatPasswordVisible)}
                               >
-                                <MaterialCommunityIcons
-                                  name={isPasswordVisible ? "eye" : "eye-off"}
+                                <Ionicons
+                                  name={isRepeatPasswordVisible ? "eye-outline" : "eye-off-outline"}
                                   size={20}
-                                  color="#ADBED8"
+                                  color={colors.text.muted}
                                 />
                               </Pressable>
                             </View>
                           )}
                           name="repeatPassword"
                         />
-                        <Animated.View
-                          style={{
-                            opacity: fadeAnim,
-                          }}
-                        >
-                          <Text
-                            className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-2"
-                            style={{
-                              fontFamily: "Manrope_400Regular",
-                            }}
-                          >
-                            {errors.repeatPassword
-                              ? errors.repeatPassword.message
-                              : "   "}
-                          </Text>
+                        <Animated.View style={{ opacity: fadeAnim }}>
+                          <UIText variant="caption" color={colors.status.error}>
+                            {errors.repeatPassword ? errors.repeatPassword.message : "   "}
+                          </UIText>
                         </Animated.View>
                       </View>
-                      <View className="flex flex-col gap-[4px]">
+                      <View style={{ gap: 4 }}>
                         <Controller
                           control={control}
                           name="agreeToTerms"
@@ -1006,98 +969,63 @@ export default function SignupScreen() {
                               <Checkbox
                                 value={value}
                                 onValueChange={onChange}
-                                color={value ? "#0E16FF" : undefined}
+                                color={value ? colors.pink[500] : undefined}
                               />
-                              <Text
-                                style={{ fontFamily: "Manrope_400Regular" }}
-                                className=" text-[14px]"
-                              >
-                                I agree to Cynderalla
-                                <Text
-                                  className="text-[#312ECB]"
-                                  style={{ fontFamily: "Manrope_400Regular" }}
-                                >
+                              <UIText variant="body" style={{ flexShrink: 1 }}>
+                                I agree to Cynderalla{" "}
+                                <UIText variant="body" color={colors.pink[700]}>
                                   Terms of service
-                                </Text>
-                                and
-                                <Text
-                                  className="text-[#312ECB]"
-                                  style={{ fontFamily: "Manrope_400Regular" }}
-                                >
+                                </UIText>{" "}
+                                and{" "}
+                                <UIText variant="body" color={colors.pink[700]}>
                                   Privacy policy
-                                </Text>
-                              </Text>
+                                </UIText>
+                              </UIText>
                             </View>
                           )}
                         />
-                        <Animated.View
-                          style={{
-                            opacity: fadeAnim,
-                          }}
-                        >
-                          <Text
-                            className={`font-600 text-[10px] leading-[10px] text-[#FF0000] mt-2`}
-                            style={{
-                              fontFamily: "Manrope_400Regular",
-                            }}
-                          >
-                            {errors.agreeToTerms
-                              ? errors.agreeToTerms.message
-                              : "   "}
-                          </Text>
+                        <Animated.View style={{ opacity: fadeAnim }}>
+                          <UIText variant="caption" color={colors.status.error}>
+                            {errors.agreeToTerms ? errors.agreeToTerms.message : "   "}
+                          </UIText>
                         </Animated.View>
                       </View>
                     </View>
-                    {/* <Link href={"/verifyEmail"} asChild> */}
-                    <Pressable
-                      // disabled={!allFieldsFilled}
-                      onPress={handleSubmit(handleSignUp)}
-                      className={` h-[48px] rounded-[4px] justify-center ${
-                        allFieldsFilled ? " bg-[#FF6EC7]" : "bg-[#B2B1B1]"
-                      }`}
-                    >
-                      <Text
-                        className=" text-[16px] text-[#FFFFFF] text-center"
-                        style={{ fontFamily: "Manrope_500Medium" }}
-                      >
-                        {loading ? "Loading..." : "Create Account"}
-                      </Text>
-                    </Pressable>
-                    {/* </Link> */}
+                    <UIButton onPress={handleSubmit(handleSignUp)} disabled={!allFieldsFilled}>
+                      {loading ? "Loading..." : "Create Account"}
+                    </UIButton>
                   </View>
-                  <View className="flex flex-row items-center justify-between mb-[30px]">
-                    <View className="w-[45%] border-[#373636] border-t-[1px]"></View>
-                    <Text
-                      style={{ fontFamily: "Manrope_400Regular" }}
-                      className="text-[16px]"
-                    >
+                  <View
+                    style={{
+                      flexDirection: "row",
+                      alignItems: "center",
+                      gap: spacing.sm,
+                      marginBottom: spacing.xl,
+                    }}
+                  >
+                    <View style={{ flex: 1, height: 1, backgroundColor: colors.border.default }} />
+                    <UIText variant="body" color={colors.text.muted}>
                       Or
-                    </Text>
-                    <View className="w-[45%] border-[#373636] border-t-[1px]"></View>
+                    </UIText>
+                    <View style={{ flex: 1, height: 1, backgroundColor: colors.border.default }} />
                   </View>
-                  <View className="flex flex-col gap-[20px] mb-10">
-                    <Pressable className="rounded-[4px] flex flex-row justify-center border-[#050404] border-[1px] py-[15px] px-[20px]">
-                      <View className="flex flex-row items-center gap-3">
-                        <Image source={google} className="h-[19px] w-[19px]" />
-                        <Text
-                          style={{ fontFamily: "Manrope_500Medium" }}
-                          className="text-[16px]"
-                        >
-                          Continue with Google
-                        </Text>
+                  <View style={{ gap: spacing.md, marginBottom: spacing.xl }}>
+                    <UIButton
+                      variant="outline"
+                      disabled={!googleRequest || !isGoogleAuthConfigured}
+                      onPress={() => promptGoogleAuth()}
+                    >
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                        <Image source={google} style={{ height: 19, width: 19 }} />
+                        <UIText variant="bodyMedium">Continue with Google</UIText>
                       </View>
-                    </Pressable>
-                    <Pressable className="rounded-[4px] flex flex-row justify-center border-[#050404] border-[1px] py-[15px] px-[20px]">
-                      <View className="flex flex-row items-center gap-3">
-                        <Image source={apple} className="h-[19px] w-[19px]" />
-                        <Text
-                          style={{ fontFamily: "Manrope_500Medium" }}
-                          className="text-[16px]"
-                        >
-                          Continue with Apple
-                        </Text>
+                    </UIButton>
+                    <UIButton variant="outline">
+                      <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                        <Image source={apple} style={{ height: 19, width: 19 }} />
+                        <UIText variant="bodyMedium">Continue with Apple</UIText>
                       </View>
-                    </Pressable>
+                    </UIButton>
                   </View>
                 </View>
               </View>
@@ -1176,8 +1104,7 @@ export default function SignupScreen() {
                           errorMessage={error.phoneNumber}
                         />
                       </View>
-                      <Pressable
-                        className="bg-[#F6339A] h-[48px] rounded-[10px] flex flex-row justify-center items-center"
+                      <UIButton
                         onPress={() => {
                           if (validateStep(state)) {
                             setState(state + 1); // move to next step only if validation passes
@@ -1185,13 +1112,8 @@ export default function SignupScreen() {
                           }
                         }}
                       >
-                        <Text
-                          className="text-[#ffffff] text-[16px]"
-                          style={{ fontFamily: "Manrope_400Regular" }}
-                        >
-                          Next
-                        </Text>
-                      </Pressable>
+                        Next
+                      </UIButton>
                     </View>
                   )}
                   {state === 2 && (
@@ -1279,32 +1201,23 @@ export default function SignupScreen() {
                         </View>
                       </View>
                       <View className="flex flex-row items-center gap-[16px] w-full">
-                        <Pressable
-                          className="border-[#F6339A] border-[1px] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1 w-[48%]"
+                        <UIButton
+                          variant="secondary"
+                          style={{ flex: 1 }}
                           onPress={() => setState(state - 1)}
                         >
-                          <Text
-                            className="text-[#F6339A] text-[16px]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            Previous
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          className="bg-[#F6339A] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1 w-[48%]"
+                          Previous
+                        </UIButton>
+                        <UIButton
+                          style={{ flex: 1 }}
                           onPress={() => {
                             if (validateStep(state)) {
                               setState(state + 1);
                             }
                           }}
                         >
-                          <Text
-                            className="text-[#ffffff] text-[16px]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            Next
-                          </Text>
-                        </Pressable>
+                          Next
+                        </UIButton>
                       </View>
                     </View>
                   )}
@@ -1333,29 +1246,26 @@ export default function SignupScreen() {
                           Use your current location to auto-fill these fields,
                           or enter your address manually below.
                         </Text>
-                        <Pressable
-                          className="border-[#F6339A] border-[1px] h-[44px] rounded-[10px] flex flex-row justify-center items-center gap-2"
+                        <UIButton
+                          variant="secondary"
+                          size="sm"
                           onPress={useCurrentLocation}
-                          disabled={locationLoading}
+                          loading={locationLoading}
                         >
-                          {locationLoading ? (
-                            <ActivityIndicator size="small" color="#F6339A" />
-                          ) : (
+                          <View style={{ flexDirection: "row", alignItems: "center", gap: 8 }}>
                             <Ionicons
                               name="location-outline"
                               size={18}
-                              color="#F6339A"
+                              color={colors.pink[700]}
                             />
-                          )}
-                          <Text
-                            className="text-[#F6339A] text-[14px]"
-                            style={{ fontFamily: "Manrope_500Medium" }}
-                          >
-                            {locationLoading
-                              ? "Detecting location..."
-                              : "Use My Current Location"}
-                          </Text>
-                        </Pressable>
+                            <Text
+                              className="text-[#F6339A] text-[14px]"
+                              style={{ fontFamily: "Manrope_500Medium" }}
+                            >
+                              Use My Current Location
+                            </Text>
+                          </View>
+                        </UIButton>
                         {locationError && (
                           <Text
                             className="text-[#FF0000] text-[12px]"
@@ -1404,32 +1314,23 @@ export default function SignupScreen() {
                         />
                       </View>
                       <View className="flex flex-row items-center gap-[16px] w-full">
-                        <Pressable
-                          className="border-[#F6339A] border-[1px] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1 w-[48%]"
+                        <UIButton
+                          variant="secondary"
+                          style={{ flex: 1 }}
                           onPress={() => setState(state - 1)}
                         >
-                          <Text
-                            className="text-[#F6339A] text-[16px]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            Previous
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          className="bg-[#F6339A] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1 w-[48%]"
+                          Previous
+                        </UIButton>
+                        <UIButton
+                          style={{ flex: 1 }}
                           onPress={() => {
                             if (validateStep(state)) {
                               setState(state + 1);
                             }
                           }}
                         >
-                          <Text
-                            className="text-[#ffffff] text-[16px]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            Next
-                          </Text>
-                        </Pressable>
+                          Next
+                        </UIButton>
                       </View>
                     </View>
                   )}
@@ -1471,32 +1372,23 @@ export default function SignupScreen() {
                         />
                       </View>
                       <View className="flex flex-row gap-[16px] w-full">
-                        <Pressable
-                          className="border-[#F6339A] border-[1px] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1 w-[48%]"
+                        <UIButton
+                          variant="secondary"
+                          style={{ flex: 1 }}
                           onPress={() => setState(state - 1)}
                         >
-                          <Text
-                            className="text-[#F6339A] text-[16px]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            Previous
-                          </Text>
-                        </Pressable>
-                        <Pressable
-                          className="bg-[#F6339A]  w-[48%] h-[48px] rounded-[10px] flex flex-row justify-center items-center"
+                          Previous
+                        </UIButton>
+                        <UIButton
+                          style={{ flex: 1 }}
                           onPress={() => {
                             if (validateStep(state)) {
                               handleSignup();
                             }
                           }}
                         >
-                          <Text
-                            className="text-[#ffffff] text-[16px]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            Create Account
-                          </Text>
-                        </Pressable>
+                          Create Account
+                        </UIButton>
                       </View>
                     </View>
                   )}
@@ -1562,14 +1454,9 @@ export default function SignupScreen() {
                         errorMessage={riderErrors.phoneNumber}
                       />
                     </View>
-                    <Pressable
-                      className="bg-[#F6339A] h-[48px] rounded-[10px] flex flex-row justify-center items-center"
-                      onPress={() => { if (validateRiderStep(1)) setRiderStep(2); }}
-                    >
-                      <Text className="text-[#ffffff] text-[16px]" style={{ fontFamily: "Manrope_400Regular" }}>
-                        Next
-                      </Text>
-                    </Pressable>
+                    <UIButton onPress={() => { if (validateRiderStep(1)) setRiderStep(2); }}>
+                      Next
+                    </UIButton>
                   </View>
                 )}
                 {riderStep === 2 && (
@@ -1639,22 +1526,12 @@ export default function SignupScreen() {
                       />
                     </View>
                     <View className="flex flex-row items-center gap-[16px] w-full">
-                      <Pressable
-                        className="border-[#F6339A] border-[1px] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1"
-                        onPress={() => setRiderStep(1)}
-                      >
-                        <Text className="text-[#F6339A] text-[16px]" style={{ fontFamily: "Manrope_400Regular" }}>
-                          Previous
-                        </Text>
-                      </Pressable>
-                      <Pressable
-                        className="bg-[#F6339A] h-[48px] rounded-[10px] flex flex-row justify-center items-center flex-1"
-                        onPress={handleRiderSignup}
-                      >
-                        <Text className="text-[#ffffff] text-[16px]" style={{ fontFamily: "Manrope_400Regular" }}>
-                          Create Account
-                        </Text>
-                      </Pressable>
+                      <UIButton variant="secondary" style={{ flex: 1 }} onPress={() => setRiderStep(1)}>
+                        Previous
+                      </UIButton>
+                      <UIButton style={{ flex: 1 }} onPress={handleRiderSignup}>
+                        Create Account
+                      </UIButton>
                     </View>
                   </View>
                 )}

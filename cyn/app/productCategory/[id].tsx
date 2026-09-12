@@ -9,9 +9,8 @@ import {
   Pressable,
   Platform,
   Button,
-  ActivityIndicator,
 } from "react-native";
-import { Ionicons, Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Link, useLocalSearchParams } from "expo-router";
 import ImageSlider from "@/components/imaageSlider";
 import { useCallback, useEffect, useState } from "react";
@@ -20,6 +19,33 @@ import { EmptyList, filterItemsWithNullParent } from "@/components/reusables";
 import { Category } from "@/types/type";
 import { Item, Product, Listing } from "@/components/flatListItems/items";
 import { SafeAreaView } from "react-native-safe-area-context";
+import { colors, radius, spacing } from "@/constants/theme";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+function ProductGridSkeleton() {
+  return (
+    <SafeAreaView
+      className="flex-1"
+      style={{ backgroundColor: colors.surface.page, paddingTop: Platform.OS === "android" ? 10 : 0 }}
+    >
+      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm, flexDirection: "row", justifyContent: "space-between" }}>
+        <Skeleton width={40} height={40} />
+        <Skeleton width={40} height={40} radius={radius.full} />
+      </View>
+      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.md, gap: spacing.md }}>
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          <Skeleton height={48} radius={radius.md} style={{ flex: 1 }} />
+          <Skeleton width={48} height={48} radius={radius.full} />
+        </View>
+        <View style={{ flexDirection: "row", flexWrap: "wrap", gap: spacing.md, marginTop: spacing.sm }}>
+          {[0, 1, 2, 3, 4, 5].map((i) => (
+            <Skeleton key={i} width="47%" height={200} radius={radius.lg} />
+          ))}
+        </View>
+      </View>
+    </SafeAreaView>
+  );
+}
 
 export default function Tab() {
   const profilepix = require("@/assets/images/profilePhoto.jpg");
@@ -35,20 +61,20 @@ export default function Tab() {
     <View className="pt-2 px-4">
       <View className=" flex flex-row gap-2 justify-between pr-4 mb-4">
         <View
-          className="flex flex-row h-[48px] items-center justify-between bg-white rounded-[4px] py-[13px] px-[16px] w-[80%]"
-          style={styles.card}
+          className="flex flex-row h-[48px] items-center justify-between bg-white py-[13px] px-[16px] w-[80%]"
+          style={[styles.card, { borderRadius: radius.md }]}
         >
-          <Octicons name="search" size={24} color="#B2B1B1" className="" />
+          <Ionicons name="search-outline" size={20} color={colors.text.muted} />
           <TextInput
             placeholder={`Search`}
-            placeholderTextColor="#B2B1B1"
+            placeholderTextColor={colors.text.muted}
             className="flex-1 mx-[8px]"
+            style={{ fontFamily: "Manrope_400Regular", fontSize: 15 }}
           />
-          <MaterialCommunityIcons
-            name="briefcase-search-outline"
-            size={24}
-            color="#B2B1B1"
-            className=""
+          <Ionicons
+            name="briefcase-outline"
+            size={20}
+            color={colors.text.muted}
           />
         </View>
 
@@ -58,7 +84,7 @@ export default function Tab() {
               className="w-[48px] h-[48px] bg-white rounded-full flex justify-center items-center"
               style={styles.card}
             >
-              <Ionicons name="notifications-outline" size={24} color="black" />
+              <Ionicons name="notifications-outline" size={22} color={colors.text.primary} />
             </View>
           </Link>
         </View>
@@ -84,19 +110,18 @@ export default function Tab() {
 
   const logo = require("../../assets/images/logo2.png");
   if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#FF6EC7" />
-      </View>
-    );
+    return <ProductGridSkeleton />;
   }
 
   const data = products?.data?.slice(-6) ?? [];
 
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
-      style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
+      className="flex-1"
+      style={{
+        backgroundColor: colors.surface.page,
+        paddingTop: Platform.OS === "android" ? 10 : 0,
+      }}
     >
       <View className="flex flex-row justify-between items-center py-[8px] px-4">
         <View className="flex justify-center items-center">

@@ -1,19 +1,26 @@
-import {
-  View,
-  Text,
-  SectionList,
-  Platform,
-  StyleSheet,
-  SectionListData,
-  Pressable,
-} from "react-native";
+import { View, Text, SectionList, Platform, Pressable } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Octicons } from "@expo/vector-icons";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Href } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
+import { colors, radius, spacing, shadow } from "@/constants/theme";
+
+const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
+  Profile: "person-outline",
+  Availability: "calendar-outline",
+  "Withdrawal Bank": "wallet-outline",
+  "Shipping Address": "location-outline",
+  "Payment Methods": "card-outline",
+  "Period Tracker": "heart-outline",
+  "My Deliveries": "bicycle-outline",
+  "My Orders": "receipt-outline",
+  "Help Center": "help-circle-outline",
+  "Privacy Policy": "shield-checkmark-outline",
+  "Terms and Conditions": "document-text-outline",
+  Country: "earth-outline",
+  Currency: "cash-outline",
+};
 
 export default function Tab() {
   const { user } = useAuth();
@@ -39,11 +46,13 @@ export default function Tab() {
       ]
     : [
         { id: "1", title: "Profile", link: "/profile" },
-        ...(isRider ? [] : [
-          { id: "3", title: "Shipping Address", link: "/shippingAddress" as Href },
-          { id: "4", title: "Payment Methods" },
-          { id: "5", title: "Period Tracker", link: "/periodTrackerScreen" as Href },
-        ]),
+        ...(isRider
+          ? []
+          : [
+              { id: "3", title: "Shipping Address", link: "/shippingAddress" as Href },
+              { id: "4", title: "Payment Methods" },
+              { id: "5", title: "Period Tracker", link: "/periodTrackerScreen" as Href },
+            ]),
       ];
 
   const activityItems: MenuItem[] = isRider
@@ -52,97 +61,98 @@ export default function Tab() {
         { id: "2", title: "Help Center" },
       ]
     : isProvider
-    ? [
-        { id: "1", title: "Help Center" },
-        { id: "2", title: "Privacy Policy" },
-        { id: "3", title: "Terms and Conditions" },
-      ]
-    : [
-        { id: "1", title: "My Orders", link: "/myOrders" as Href },
-        { id: "2", title: "Help Center" },
-        { id: "3", title: "Privacy Policy" },
-        { id: "4", title: "Terms and Conditions" },
-        { id: "5", title: "Country" },
-        { id: "6", title: "Currency" },
-      ];
+      ? [
+          { id: "1", title: "Help Center" },
+          { id: "2", title: "Privacy Policy" },
+          { id: "3", title: "Terms and Conditions" },
+        ]
+      : [
+          { id: "1", title: "My Orders", link: "/myOrders" as Href },
+          { id: "2", title: "Help Center" },
+          { id: "3", title: "Privacy Policy" },
+          { id: "4", title: "Terms and Conditions" },
+          { id: "5", title: "Country" },
+          { id: "6", title: "Currency" },
+        ];
 
   const Data: Section[] = [
-    { title: "Settings", data: [] },
     { title: "Personal", data: personalItems },
     { title: isRider ? "Deliveries" : isProvider ? "Business" : "Shop", data: activityItems },
   ];
 
   return (
     <SafeAreaView
-      className="flex flex-1 bg-[#F8F8FF]"
-      style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
+      className="flex flex-1"
+      style={{ backgroundColor: colors.surface.page, paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
-      <View className="px-4">
-        <SectionList
-          showsVerticalScrollIndicator={false}
-          sections={Data}
-          renderItem={({ item }) =>
-            item.link ? (
-              <Link href={item.link} asChild>
-                <Pressable
-                  className="py-[16px] border-b-[1px] flex flex-row justify-between items-center"
-                  style={{ borderColor: "rgba(55, 54, 54, 0.1)" }}
-                >
-                  <Text
-                    className="text-[16px]"
-                    style={{ fontFamily: "Manrope_500Medium" }}
-                  >
-                    {item.title}
-                  </Text>
-
-                  <Octicons name="chevron-right" size={24} color="#373636" />
-                </Pressable>
-              </Link>
-            ) : (
-              <Pressable
-                className="py-[16px] border-b-[1px]"
-                style={{ borderColor: "rgba(55, 54, 54, 0.1)" }}
-              >
-                <Text
-                  className="text-[16px]"
-                  style={{ fontFamily: "Manrope_500Medium" }}
-                >
-                  {item.title}
-                </Text>
-              </Pressable>
-            )
-          }
-          renderSectionHeader={({ section }) => {
-            const index = Data.findIndex((s) => s.title === section.title);
-            return (
-              <Text
-                style={[
-                  index === 0
-                    ? styles.firstSectionHeader
-                    : styles.sectionHeader,
-                  { fontFamily: "Manrope_700Bold" },
-                ]}
-              >
-                {section.title}
-              </Text>
-            );
-          }}
-          keyExtractor={(item) => item.id}
-        />
+      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm, paddingBottom: spacing.xs }}>
+        <Text style={{ fontFamily: "Manrope_700Bold", fontSize: 28, color: colors.text.primary }}>
+          Settings
+        </Text>
       </View>
+      <SectionList
+        showsVerticalScrollIndicator={false}
+        sections={Data}
+        contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: spacing.xl, gap: spacing.xs }}
+        renderSectionHeader={({ section }) => (
+          <Text
+            style={{
+              fontFamily: "Manrope_600SemiBold",
+              fontSize: 13,
+              color: colors.text.muted,
+              backgroundColor: colors.surface.page,
+              paddingTop: spacing.lg,
+              paddingBottom: spacing.xs,
+            }}
+          >
+            {section.title}
+          </Text>
+        )}
+        renderItem={({ item, index, section }) => {
+          const isFirst = index === 0;
+          const isLast = index === section.data.length - 1;
+          const row = (
+            <View
+              style={{
+                flexDirection: "row",
+                alignItems: "center",
+                gap: spacing.sm,
+                paddingVertical: spacing.sm + 2,
+                paddingHorizontal: spacing.md,
+                backgroundColor: colors.surface.card,
+                borderTopLeftRadius: isFirst ? radius.lg : 0,
+                borderTopRightRadius: isFirst ? radius.lg : 0,
+                borderBottomLeftRadius: isLast ? radius.lg : 0,
+                borderBottomRightRadius: isLast ? radius.lg : 0,
+                borderBottomWidth: isLast ? 0 : 1,
+                borderBottomColor: colors.border.subtle,
+                ...(isFirst ? shadow.sm : {}),
+              }}
+            >
+              <Ionicons
+                name={ICONS[item.title] ?? "ellipse-outline"}
+                size={20}
+                color={colors.text.secondary}
+              />
+              <Text
+                style={{ fontFamily: "Manrope_500Medium", fontSize: 15, color: colors.text.primary, flex: 1 }}
+              >
+                {item.title}
+              </Text>
+              <Ionicons name="chevron-forward" size={18} color={colors.text.muted} />
+            </View>
+          );
+
+          return item.link ? (
+            <Link href={item.link} asChild>
+              <Pressable>{row}</Pressable>
+            </Link>
+          ) : (
+            <Pressable>{row}</Pressable>
+          );
+        }}
+        keyExtractor={(item) => item.id}
+      />
     </SafeAreaView>
   );
 }
-const styles = StyleSheet.create({
-  firstSectionHeader: {
-    fontSize: 24,
-    color: "#202020",
-    backgroundColor: "#F7F7F7",
-  },
-  sectionHeader: {
-    fontSize: 20,
-    color: "#050404",
-    backgroundColor: "#F7F7F7",
-    paddingTop: 20,
-  },
-});

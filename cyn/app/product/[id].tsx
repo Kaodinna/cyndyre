@@ -4,10 +4,9 @@ import {
   Image,
   Pressable,
   FlatList,
-  ActivityIndicator,
   ScrollView,
 } from "react-native";
-import { Octicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Link, router, useLocalSearchParams } from "expo-router";
 import React, { useState, useEffect, useRef } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -22,8 +21,36 @@ import { ProductPropsType } from "@/types/type";
 import { ProductRows } from "@/components/flatListItems/items";
 import { useAppSelector } from "@/components/store/hooks";
 import { RootState } from "@/components/store/store";
-import Toast from "react-native-toast-message";
+import { useNotification } from "@/components/NotificationContext";
 import * as Haptics from "expo-haptics";
+import { colors, radius, spacing } from "@/constants/theme";
+import { Skeleton } from "@/components/ui/Skeleton";
+
+function ProductDetailSkeleton() {
+  return (
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.surface.page }}>
+      <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm, flexDirection: "row", justifyContent: "space-between" }}>
+        <Skeleton width={40} height={40} radius={radius.full} />
+        <Skeleton width={40} height={40} radius={radius.full} />
+      </View>
+      <View style={{ padding: spacing.md, gap: spacing.lg }}>
+        <Skeleton height={280} radius={radius.lg} />
+        <View style={{ gap: spacing.sm }}>
+          <Skeleton width="70%" height={22} />
+          <Skeleton width={100} height={16} />
+          <Skeleton width={120} height={24} />
+        </View>
+        <View style={{ gap: spacing.xs }}>
+          <Skeleton width="100%" height={14} />
+          <Skeleton width="100%" height={14} />
+          <Skeleton width="60%" height={14} />
+        </View>
+        <Skeleton height={52} radius={radius.md} />
+      </View>
+    </SafeAreaView>
+  );
+}
+
 export default function Page() {
   Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
   const [product, setProduct] = useState<any>();
@@ -33,23 +60,13 @@ export default function Page() {
   const [limit, setLimit] = useState(10);
   const [quantity, setQuantity] = useState(1);
   const { cart: cartItem } = useAppSelector((state: RootState) => state.cart);
+  const { showNotification } = useNotification();
 
   const dispatch = useDispatch();
   const increaseQty = () => setQuantity((q) => q + 1);
 
   const decreaseQty = () => setQuantity((q) => (q > 1 ? q - 1 : 1));
 
-  // const onAddToCart = (product: ProductPropsType | null, quantity: number) => {
-  //   dispatch(addToCart({ ...product, quantity }));
-  //   Toast.show({
-  //     type: "success", // 'success' | 'error' | 'info'
-  //     text1: "Added to Cart",
-  //     text2: `${product?.title} x${quantity} added`,
-  //     position: "top",
-  //     visibilityTime: 1500, // 2 seconds
-  //     // autoHide: true,
-  //   });
-  // };
   const onAddToCart = (product: ProductPropsType | null, quantity: number) => {
     if (!product) return;
     const existingItem = cartItem.find((i) => i.id === product.id);
@@ -57,13 +74,11 @@ export default function Page() {
 
     Haptics.impactAsync(Haptics.ImpactFeedbackStyle.Light);
 
-    Toast.hide();
-    Toast.show({
+    showNotification({
       type: "success",
-      text1: existingItem ? "Quantity Updated" : "Added to Cart",
-      text2: `${product.title} x${quantity} added`,
-      position: "top",
-      visibilityTime: 1500,
+      title: existingItem ? "Quantity Updated" : "Added to Cart",
+      message: `${product.title} x${quantity} added`,
+      duration: 1500,
     });
   };
 
@@ -95,27 +110,18 @@ export default function Page() {
   }, [id]);
 
   if (loading) {
-    return (
-      <View style={{ flex: 1, justifyContent: "center", alignItems: "center" }}>
-        <ActivityIndicator size="large" color="#FF6EC7" />
-      </View>
-    );
+    return <ProductDetailSkeleton />;
   }
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8F8FF]">
+    <SafeAreaView className="flex-1" style={{ backgroundColor: colors.surface.page }}>
       <View className="flex flex-row justify-between pt-2 items-center px-4">
         <Pressable
           onPress={() => {
             router.back();
           }}
         >
-          <Octicons
-            name="chevron-left"
-            size={24}
-            color="#373636"
-            className=""
-          />
+          <Ionicons name="chevron-back-outline" size={24} color={colors.text.primary} />
         </Pressable>
 
         <Pressable
@@ -123,12 +129,15 @@ export default function Page() {
             router.push("/cart");
           }}
         >
-          <MaterialCommunityIcons
+          <Ionicons
             name="cart-outline"
             size={24}
-            color="#373636"
+            color={colors.text.primary}
           />
-          <View className="absolute -top-2 -right-2 bg-[#FF6EC7] w-5 h-5 rounded-full items-center justify-center">
+          <View
+            style={{ backgroundColor: colors.pink[500] }}
+            className="absolute -top-2 -right-2 w-5 h-5 rounded-full items-center justify-center"
+          >
             <Text className="text-white text-[10px] font-bold">
               {cartItem.length}
             </Text>
@@ -142,20 +151,23 @@ export default function Page() {
           <CarouselWithThumbnails
             images={product?.images}
             height={213}
-            borderRadius={12}
+            borderRadius={radius.lg}
             thumbnailSize={86}
             thumbnailSpacing={8}
           />
 
           <View className="mt-4">
             <Text
-              style={{ fontFamily: "Raleway_700Bold_Italic" }}
+              style={{ fontFamily: "Manrope_700Bold", fontStyle: "italic" }}
               className="text-[20px] mb-2"
             >
               {product?.title}
             </Text>
 
-            <Text className="text-[12px] text-[#585757]">
+            <Text
+              style={{ fontFamily: "Manrope_400Regular", color: colors.text.secondary }}
+              className="text-[12px]"
+            >
               {product?.category?.name}
             </Text>
           </View>
@@ -164,19 +176,34 @@ export default function Page() {
             <RatingStars rating={product?.averageRating} />
           </View>
 
-          <Text className="text-[20px] font-bold mt-2">
+          <Text
+            style={{ fontFamily: "Manrope_700Bold" }}
+            className="text-[20px] mt-2"
+          >
             ₦{formatNumberToThousands(product?.price)}
           </Text>
 
           {/* Details */}
-          <View className="mt-6">
-            <Text className="font-bold text-[14px]">Product Details</Text>
-            <Text className="text-[12px] mt-2">{product?.description}</Text>
+          <View style={{ marginTop: spacing.lg }}>
+            <Text style={{ fontFamily: "Manrope_600SemiBold" }} className="text-[14px]">
+              Product Details
+            </Text>
+            <Text
+              style={{ fontFamily: "Manrope_400Regular", color: colors.text.secondary }}
+              className="text-[13px] mt-2"
+            >
+              {product?.description}
+            </Text>
           </View>
 
-          <View className="mt-6 flex flex-col">
-            <Text className="font-bold text-[14px]">Return Policy</Text>
-            <Text className="text-[12px] mt-2">
+          <View style={{ marginTop: spacing.lg }} className="flex flex-col">
+            <Text style={{ fontFamily: "Manrope_600SemiBold" }} className="text-[14px]">
+              Return Policy
+            </Text>
+            <Text
+              style={{ fontFamily: "Manrope_400Regular", color: colors.text.secondary }}
+              className="text-[13px] mt-2"
+            >
               Free return within 7 days for all eligible items and full refund
             </Text>
           </View>
@@ -184,7 +211,10 @@ export default function Page() {
 
         {/* Popular Products */}
         <View className="px-4 mt-8 pb-6">
-          <Text className="text-[18px] font-bold mb-4">
+          <Text
+            style={{ fontFamily: "Manrope_600SemiBold" }}
+            className="text-[16px] mb-4"
+          >
             Most Popular Products
           </Text>
 
@@ -206,25 +236,43 @@ export default function Page() {
           />
         </View>
       </ScrollView>
-      <View className="bg-[#FFFFFF] py-[20px] px-[16px] border-[#FFF1F9] border-[1px]">
+      <View
+        style={{ borderColor: colors.border.default }}
+        className="bg-[#FFFFFF] py-[20px] px-[16px] border-t"
+      >
         <View className="flex flex-row justify-between gap-[8px]">
-          <View className="flex-row items-center border border-[#FF6EC7] rounded px-3 py-2">
+          <View
+            style={{ borderColor: colors.pink[500], borderRadius: radius.md }}
+            className="flex-row items-center border px-3 py-2"
+          >
             <Pressable onPress={decreaseQty} className="px-2">
-              <Text className="text-[#FF6EC7] text-lg">−</Text>
+              <Text style={{ color: colors.pink[500] }} className="text-lg">
+                −
+              </Text>
             </Pressable>
 
-            <Text className="mx-3 text-[16px] font-bold">{quantity}</Text>
+            <Text style={{ fontFamily: "Manrope_700Bold" }} className="mx-3 text-[16px]">
+              {quantity}
+            </Text>
 
             <Pressable onPress={increaseQty} className="px-2">
-              <Text className="text-[#FF6EC7] text-lg">+</Text>
+              <Text style={{ color: colors.pink[500] }} className="text-lg">
+                +
+              </Text>
             </Pressable>
           </View>
 
           <Pressable
-            className="flex-1 py-3 border border-[#FF6EC7] rounded"
+            style={{ borderColor: colors.pink[500], borderRadius: radius.md }}
+            className="flex-1 py-3 border"
             onPress={() => onAddToCart(product, quantity)}
           >
-            <Text className="text-center text-[#FF6EC7]">Add to cart</Text>
+            <Text
+              style={{ color: colors.pink[500], fontFamily: "Manrope_500Medium" }}
+              className="text-center"
+            >
+              Add to cart
+            </Text>
           </Pressable>
         </View>
       </View>

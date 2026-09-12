@@ -11,7 +11,7 @@ import {
   ActivityIndicator,
   StyleSheet,
 } from "react-native";
-import { Ionicons, Feather } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
 import {
@@ -345,7 +345,7 @@ function BankAccountCard({
 
         {/* Delete */}
         <Pressable onPress={onDelete} hitSlop={12}>
-          <Feather name="trash-2" size={18} color="#F04438" />
+          <Ionicons name="trash-outline" size={18} color="#F04438" />
         </Pressable>
       </View>
     </View>

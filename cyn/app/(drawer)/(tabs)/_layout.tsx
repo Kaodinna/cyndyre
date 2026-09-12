@@ -1,23 +1,36 @@
-import FontAwesome from "@expo/vector-icons/FontAwesome";
 import { Tabs } from "expo-router";
-import { MaterialCommunityIcons, MaterialIcons } from "@expo/vector-icons";
-import { Text, View } from "react-native";
-import { Octicons } from "@expo/vector-icons";
+import { Platform, Text } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Feather } from "@expo/vector-icons";
+import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/components/AuthContext";
+import { colors, radius, shadow } from "@/constants/theme";
+
+const EXTRA_BOTTOM_PADDING = Platform.OS === "ios" ? 0 : 4;
+const IOS_INSET_TRIM = 16;
 
 export default function TabLayout() {
   const { user } = useAuth();
   const isRider = user?.role === "rider";
   const isVendor = user?.role === "businessOwner";
+  const rawInsets = useSafeAreaInsets();
+  const insets = {
+    ...rawInsets,
+    bottom:
+      Platform.OS === "ios"
+        ? Math.max(rawInsets.bottom - IOS_INSET_TRIM, 0)
+        : rawInsets.bottom,
+  };
 
   const TabBarLabel = ({ focused, title }: any) => {
     if (!focused) return null;
     return (
       <Text
-        style={{ fontFamily: "Manrope" }}
-        className="font-[600] text-[12px] text-[#FF6EC7] leading-[16.39px]"
+        style={{
+          fontFamily: "Manrope_600SemiBold",
+          fontSize: 12,
+          lineHeight: 16,
+          color: colors.pink[500],
+        }}
       >
         {title}
       </Text>
@@ -29,11 +42,17 @@ export default function TabLayout() {
   return (
     <Tabs
       screenOptions={{
-        tabBarActiveTintColor: "#FF6EC7",
-        tabBarInactiveTintColor: "#8C8C8C",
+        tabBarActiveTintColor: colors.pink[500],
+        tabBarInactiveTintColor: colors.text.muted,
         tabBarStyle: {
-          borderTopRightRadius: 16,
-          borderTopLeftRadius: 16,
+          borderTopRightRadius: radius.lg,
+          borderTopLeftRadius: radius.lg,
+          borderTopWidth: 0,
+          height: 64 + insets.bottom + EXTRA_BOTTOM_PADDING,
+          paddingTop: 8,
+          paddingBottom: insets.bottom + EXTRA_BOTTOM_PADDING,
+          backgroundColor: colors.surface.card,
+          ...shadow.md,
         },
       }}
     >
@@ -43,11 +62,11 @@ export default function TabLayout() {
           headerShown: false,
           tabBarIcon: ({ color }) =>
             isRider ? (
-              <MaterialCommunityIcons name="truck-delivery-outline" size={24} color={color} />
+              <Ionicons name="bicycle-outline" size={24} color={color} />
             ) : isVendor ? (
-              <MaterialCommunityIcons name="view-dashboard-outline" size={24} color={color} />
+              <Ionicons name="speedometer-outline" size={24} color={color} />
             ) : (
-              <Octicons name="home" size={24} color={color} />
+              <Ionicons name="home-outline" size={24} color={color} />
             ),
           tabBarLabel: ({ focused }) => (
             <TabBarLabel
@@ -63,11 +82,11 @@ export default function TabLayout() {
           headerShown: false,
           tabBarIcon: ({ color }) =>
             isRider ? (
-              <MaterialCommunityIcons name="package-variant-closed" size={24} color={color} />
+              <Ionicons name="cube-outline" size={24} color={color} />
             ) : isVendor ? (
-              <Octicons name="calendar" size={24} color={color} />
+              <Ionicons name="calendar-outline" size={24} color={color} />
             ) : (
-              <MaterialIcons name="category" size={24} color={color} />
+              <Ionicons name="grid-outline" size={24} color={color} />
             ),
           tabBarLabel: ({ focused }) => (
             <TabBarLabel
@@ -86,9 +105,9 @@ export default function TabLayout() {
                 headerShown: false,
                 tabBarIcon: ({ color }) =>
                   isVendor ? (
-                    <MaterialIcons name="payment" size={24} color={color} />
+                    <Ionicons name="card-outline" size={24} color={color} />
                   ) : (
-                    <Feather name="scissors" size={24} color={color} />
+                    <Ionicons name="cut-outline" size={24} color={color} />
                   ),
                 tabBarLabel: ({ focused }) => (
                   <TabBarLabel
@@ -108,9 +127,9 @@ export default function TabLayout() {
                 headerShown: false,
                 tabBarIcon: ({ color }) =>
                   isVendor ? (
-                    <MaterialIcons name="chat-bubble-outline" size={24} color={color} />
+                    <Ionicons name="chatbubble-outline" size={24} color={color} />
                   ) : (
-                    <FontAwesome size={28} name="shopping-cart" color={color} />
+                    <Ionicons name="cart-outline" size={24} color={color} />
                   ),
                 tabBarLabel: ({ focused }) => (
                   <TabBarLabel

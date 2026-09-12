@@ -3,7 +3,6 @@ import {
   CustomDropdownProps,
   CustomTextAreaProps,
   CustomTextInputProps,
-  CustomToastProps,
   InfoRowProps,
   MultiPhotoUploaderProps,
   PerformanceCardProps,
@@ -13,8 +12,16 @@ import {
   StatCardProps,
   TabButtonsProps,
 } from "@/types/type";
-import { Feather, Ionicons, MaterialIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { Href, Link, router, useNavigation } from "expo-router";
+import Reanimated, {
+  useSharedValue,
+  useAnimatedStyle,
+  withSpring,
+  withTiming,
+  withDelay,
+  Easing,
+} from "react-native-reanimated";
 import React, {
   useRef,
   useState,
@@ -290,10 +297,10 @@ export function RatingStars({
         ? "star" // full star
         : rating >= i - 0.5
           ? "star-half" // half star
-          : "star-border"; // empty star
+          : "star-outline"; // empty star
 
     stars.push(
-      <MaterialIcons
+      <Ionicons
         key={i}
         name={icon as any}
         size={size}
@@ -335,7 +342,7 @@ export function PerformanceCard({
             Your Performance
           </Text>
         </View>
-        <Feather name="trending-up" size={24} color="white" />
+        <Ionicons name="trending-up-outline" size={24} color="white" />
       </View>
 
       {/* Stats Row */}
@@ -366,7 +373,7 @@ export function PerformanceCard({
         >
           <Text
             className="text-[#F6339A] text-[14px]"
-            style={{ fontFamily: "Manrope_400Regular" }}
+            style={{ fontFamily: "Manrope_500Medium" }}
           >
             {primaryBtnLabel}
           </Text>
@@ -377,7 +384,7 @@ export function PerformanceCard({
         >
           <Text
             className="text-[#ffffff] text-[14px]"
-            style={{ fontFamily: "Manrope_400Regular" }}
+            style={{ fontFamily: "Manrope_500Medium" }}
           >
             {secondaryBtnLabel}
           </Text>
@@ -387,86 +394,41 @@ export function PerformanceCard({
   );
 }
 
-export function StatCard({
+type StatCardVariant = "default" | "plain" | "bordered";
+
+function StatCardBase({
   icon,
   value,
   label,
   className = "",
-}: StatCardProps) {
-  return (
-    <View
-      className={`rounded-[16px] p-[16px] bg-white flex flex-col gap-[8px] ${className}`}
-      style={{
-        shadowColor: "#000",
-        shadowOffset: { width: 0, height: 2 },
-        shadowOpacity: 0.2,
-        shadowRadius: 4,
-        elevation: 5, // Android shadow
-      }}
-    >
-      {/* Icon */}
-      <View className="w-[48px] h-[48px] rounded-[14px] flex items-center justify-center bg-[#F3F4F6]">
-        {icon}
-      </View>
-
-      {/* Value */}
-      <Text
-        className="text-[20px] text-[#101828]"
-        style={{ fontFamily: "Manrope_400Regular" }}
+  variant = "default",
+}: StatCardProps & { variant?: StatCardVariant }) {
+  if (variant === "bordered") {
+    return (
+      <View
+        className={`rounded-[16px] p-[12px] bg-white flex flex-col gap-[16px] border-[#E5E7EB] border-[1px] ${className}`}
       >
-        {value}
-      </Text>
-
-      {/* Label */}
-      <Text
-        className="text-[12px] text-[#6A7282]"
-        style={{ fontFamily: "Manrope_400Regular" }}
-      >
-        {label}
-      </Text>
-    </View>
-  );
-}
-export function StatCardThree({
-  icon,
-  value,
-  label,
-  className = "",
-}: StatCardProps) {
-  return (
-    <View
-      className={`rounded-[16px] p-[12px] bg-white flex flex-col gap-[16px] border-[#E5E7EB] border-[1px] ${className}`}
-    >
-      {/* Icon */}
-      <View className="flex flex-row items-center gap-[8px]">
-        <View className="w-[32px] h-[32px] rounded-full flex items-center justify-center bg-[#FCE7F3]">
-          {icon}
+        <View className="flex flex-row items-center gap-[8px]">
+          <View className="w-[32px] h-[32px] rounded-full flex items-center justify-center bg-[#FCE7F3]">
+            {icon}
+          </View>
+          <Text
+            className="text-[12px] text-[#667085]"
+            style={{ fontFamily: "Manrope_400Regular" }}
+          >
+            {label}
+          </Text>
         </View>
         <Text
-          className="text-[12px] text-[#6A7282]"
+          className="text-[20px] text-[#101828]"
           style={{ fontFamily: "Manrope_400Regular" }}
         >
-          {label}
+          {value}
         </Text>
       </View>
-      {/* Value */}
-      <Text
-        className="text-[20px] text-[#101828]"
-        style={{ fontFamily: "Manrope_400Regular" }}
-      >
-        {value}
-      </Text>
+    );
+  }
 
-      {/* Label */}
-    </View>
-  );
-}
-export function StatCardTwo({
-  icon,
-  value,
-  label,
-  className = "",
-}: StatCardProps) {
   return (
     <View
       className={`rounded-[16px] p-[16px] bg-white flex flex-col gap-[8px] ${className}`}
@@ -478,12 +440,14 @@ export function StatCardTwo({
         elevation: 5, // Android shadow
       }}
     >
-      {/* Icon */}
-      <View className="w-[48px] h-[48px] rounded-[14px] flex  justify-center ">
+      <View
+        className={`w-[48px] h-[48px] rounded-[14px] flex items-center justify-center ${
+          variant === "plain" ? "" : "bg-[#F3F4F6]"
+        }`}
+      >
         {icon}
       </View>
 
-      {/* Value */}
       <Text
         className="text-[20px] text-[#101828]"
         style={{ fontFamily: "Manrope_400Regular" }}
@@ -491,15 +455,24 @@ export function StatCardTwo({
         {value}
       </Text>
 
-      {/* Label */}
       <Text
-        className="text-[12px] text-[#6A7282]"
+        className="text-[12px] text-[#667085]"
         style={{ fontFamily: "Manrope_400Regular" }}
       >
         {label}
       </Text>
     </View>
   );
+}
+
+export function StatCard(props: StatCardProps) {
+  return <StatCardBase {...props} variant="default" />;
+}
+export function StatCardTwo(props: StatCardProps) {
+  return <StatCardBase {...props} variant="plain" />;
+}
+export function StatCardThree(props: StatCardProps) {
+  return <StatCardBase {...props} variant="bordered" />;
 }
 export function QuickActions({
   icon,
@@ -526,7 +499,7 @@ export function QuickActions({
       {/* Value */}
       <Text
         className="text-[14px] text-[#101828] text-center"
-        style={{ fontFamily: "Manrope_400Regular" }}
+        style={{ fontFamily: "Manrope_500Medium" }}
       >
         {value}
       </Text>
@@ -543,76 +516,22 @@ export const SectionHeader = ({
   href: Href;
 }) => (
   <View className="flex flex-row justify-between items-center mt-4 mb-2">
-    <Text style={styles.sectionTitle}>{title}</Text>
+    <Text
+      className="text-[16px] text-[#101828]"
+      style={{ fontFamily: "Manrope_600SemiBold" }}
+    >
+      {title}
+    </Text>
     <Link href={href} asChild>
-      <Text style={styles.sectionAction}>{action}</Text>
+      <Text
+        className="text-[12px] text-[#FF6EC7]"
+        style={{ fontFamily: "Manrope_600SemiBold" }}
+      >
+        {action}
+      </Text>
     </Link>
   </View>
 );
-
-// export const toastConfig = {
-//   error: ({ text1, text2 }: CustomToastProps) => (
-//     <View className="flex-row items-center justify-start w-[90%] h-[52px] border border-[#D92D20] bg-[#FEF3F2] p-3 rounded-lg">
-//       {text1 && (
-//         <Text className="text-[#D92D20] text-[12px] font-semibold">
-//           {text1}
-//         </Text>
-//       )}
-//       {text2 && <Text style={{ color: "white" }}>{text2}</Text>}
-//     </View>
-//   ),
-//   success: ({ text1, text2 }: CustomToastProps) => (
-//     <View className="flex-row items-center justify-start w-[90%] h-[52px] border border-[#ABEFC6] bg-[#ECFDF3] p-3 rounded-lg">
-//       {text1 && (
-//         <Text className="text-[#067647] text-[12px] font-semibold">
-//           {text1}
-//         </Text>
-//       )}
-//       {text2 && <Text style={{ color: "white" }}>{text2}</Text>}
-//     </View>
-//   ),
-//   delete: ({ text1, text2 }: CustomToastProps) => (
-//     <View className="flex-row items-center justify-start w-[90%] h-[52px] border border-[#D92D20] bg-[#FEF3F2] p-3 rounded-lg">
-//       {text1 && (
-//         <Text className="text-[#D92D20] text-[12px] font-semibold">
-//           {text1}
-//         </Text>
-//       )}
-//       {text2 && <Text style={{ color: "white" }}>{text2}</Text>}
-//     </View>
-//   ),
-// };
-export const toastConfig = {
-  success: ({ text1, text2 }: CustomToastProps) => (
-    <View className="flex-row items-center w-[90%] min-h-[52px] border border-[#ABEFC6] bg-[#ECFDF3] p-3 rounded-lg">
-      <View className="flex-1">
-        {text1 && (
-          <Text className="text-[#067647] text-[13px] font-semibold">
-            {text1}
-          </Text>
-        )}
-        {text2 && (
-          <Text className="text-[#475467] text-[12px] mt-1">{text2}</Text>
-        )}
-      </View>
-    </View>
-  ),
-
-  error: ({ text1, text2 }: CustomToastProps) => (
-    <View className="flex-row items-center w-[90%] min-h-[52px] border border-[#D92D20] bg-[#FEF3F2] p-3 rounded-lg">
-      <View className="flex-1">
-        {text1 && (
-          <Text className="text-[#D92D20] text-[13px] font-semibold">
-            {text1}
-          </Text>
-        )}
-        {text2 && (
-          <Text className="text-[#475467] text-[12px] mt-1">{text2}</Text>
-        )}
-      </View>
-    </View>
-  ),
-};
 
 export const InfoRow: React.FC<InfoRowProps> = ({
   title,
@@ -620,16 +539,16 @@ export const InfoRow: React.FC<InfoRowProps> = ({
   rightText,
 }) => {
   return (
-    <View className="flex flex-row items-center justify-between">
+    <View className="flex flex-row items-center justify-between py-[8px]">
       <View className="flex flex-col gap-[4px]">
         <Text
           className="text-[#101828] text-[14px]"
-          style={{ fontFamily: "Manrope_400Regular" }}
+          style={{ fontFamily: "Manrope_500Medium" }}
         >
           {title}
         </Text>
         <Text
-          className="text-[#6A7282] text-[12px]"
+          className="text-[#667085] text-[12px]"
           style={{ fontFamily: "Manrope_400Regular" }}
         >
           {subtitle}
@@ -637,7 +556,7 @@ export const InfoRow: React.FC<InfoRowProps> = ({
       </View>
       <Text
         className="text-[#101828] text-[16px]"
-        style={{ fontFamily: "Manrope_400Regular" }}
+        style={{ fontFamily: "Manrope_600SemiBold" }}
       >
         ₦{formatNumberToThousands(rightText)}
       </Text>
@@ -663,7 +582,7 @@ export const CustomTextInput: React.FC<CustomTextInputProps> = ({
     <View className="flex flex-col gap-[8px] ">
       <Text
         className="text-[16px] leading-[25px] text-[#364153]"
-        style={{ fontFamily: "Inter_300Light" }}
+        style={{ fontFamily: "Manrope_400Regular" }}
       >
         {label}
       </Text>
@@ -671,7 +590,7 @@ export const CustomTextInput: React.FC<CustomTextInputProps> = ({
       <View>
         <View className="flex-row items-center border-[1.24px] border-[#D1D5DC] rounded-[10px] px-[16px] h-[50.43px]">
           <TextInput
-            style={{ fontFamily: "Inter_500Medium", flex: 1 }}
+            style={{ fontFamily: "Manrope_500Medium", flex: 1 }}
             value={value}
             keyboardType={keyboardType}
             onChangeText={onChangeText}
@@ -695,7 +614,7 @@ export const CustomTextInput: React.FC<CustomTextInputProps> = ({
         </View>
 
         <Animated.View style={{ opacity: fadeAnim }}>
-          <Text className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-1">
+          <Text className="font-600 text-[10px] leading-[10px] text-[#F04438] mt-1">
             {errorMessage}
           </Text>
         </Animated.View>
@@ -724,7 +643,7 @@ export const CustomTextInputWithIcon: React.FC<CustomTextInputProps> = ({
       {label ? (
         <Text
           className="text-[16px] leading-[25px] text-[#364153]"
-          style={{ fontFamily: "Inter_300Light" }}
+          style={{ fontFamily: "Manrope_400Regular" }}
         >
           {label}
         </Text>
@@ -736,7 +655,7 @@ export const CustomTextInputWithIcon: React.FC<CustomTextInputProps> = ({
           {icon && icon}
 
           <TextInput
-            style={{ fontFamily: "Inter_500Medium" }}
+            style={{ fontFamily: "Manrope_500Medium" }}
             className={`flex-1 text-[14px] leading-[15px] ${className}`}
             value={value}
             keyboardType={keyboardType}
@@ -761,7 +680,7 @@ export const CustomTextInputWithIcon: React.FC<CustomTextInputProps> = ({
 
         {errorMessage ? (
           <Animated.View style={{ opacity: fadeAnim }}>
-            <Text className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-1">
+            <Text className="font-600 text-[10px] leading-[10px] text-[#F04438] mt-1">
               {errorMessage}
             </Text>
           </Animated.View>
@@ -790,7 +709,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       {label ? (
         <Text
           className="text-[16px] leading-[25px] text-[#364153]"
-          style={{ fontFamily: "Inter_300Light" }}
+          style={{ fontFamily: "Manrope_400Regular" }}
         >
           {label}
         </Text>
@@ -807,7 +726,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
           className={`flex-1 text-[14px] ${
             selectedLabel ? "text-[#111827]" : "text-[#9CA3AF]"
           }`}
-          style={{ fontFamily: "Inter_500Medium" }}
+          style={{ fontFamily: "Manrope_500Medium" }}
         >
           {selectedLabel || placeholder}
         </Text>
@@ -818,7 +737,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
       {/* Error */}
       {errorMessage ? (
         <Animated.View style={{ opacity: fadeAnim }}>
-          <Text className="font-600 text-[10px] text-[#FF0000] mt-1">
+          <Text className="font-600 text-[10px] text-[#F04438] mt-1">
             {errorMessage}
           </Text>
         </Animated.View>
@@ -844,7 +763,7 @@ export const CustomDropdown: React.FC<CustomDropdownProps> = ({
                 >
                   <Text
                     className="text-[16px] text-[#111827]"
-                    style={{ fontFamily: "Inter_500Medium" }}
+                    style={{ fontFamily: "Manrope_500Medium" }}
                   >
                     {item.label}
                   </Text>
@@ -875,7 +794,7 @@ export const CustomTextArea: React.FC<CustomTextAreaProps> = ({
       {label ? (
         <Text
           className="text-[16px] leading-[25px] text-[#364153]"
-          style={{ fontFamily: "Inter_300Light" }}
+          style={{ fontFamily: "Manrope_400Regular" }}
         >
           {label}
         </Text>
@@ -893,14 +812,14 @@ export const CustomTextArea: React.FC<CustomTextAreaProps> = ({
             onChangeText={onChangeText}
             placeholder={placeholder}
             placeholderTextColor={placeholderTextColor}
-            style={{ fontFamily: "Inter_500Medium" }}
+            style={{ fontFamily: "Manrope_500Medium" }}
             className={`flex-1 text-[14px] leading-[22px] h-[100px] ${className}`}
           />
         </View>
 
         {errorMessage ? (
           <Animated.View style={{ opacity: fadeAnim }}>
-            <Text className="font-600 text-[10px] text-[#FF0000] mt-1">
+            <Text className="font-600 text-[10px] text-[#F04438] mt-1">
               {errorMessage}
             </Text>
           </Animated.View>
@@ -1058,7 +977,7 @@ export const MultiPhotoUploader: React.FC<MultiPhotoUploaderProps> = ({
 
       {/* Error */}
       {errorMessage && (
-        <Text className="text-[10px] text-[#FF0000]">{errorMessage}</Text>
+        <Text className="text-[10px] text-[#F04438]">{errorMessage}</Text>
       )}
     </View>
   );
@@ -1073,8 +992,8 @@ type ChatBubbleProps = {
 export const ChatBubble = ({ type, text, time }: ChatBubbleProps) => {
   if (type === "system") {
     return (
-      <View className="bg-pink-50 border border-pink-200 rounded-xl p-3 mb-4">
-        <Text className="text-[12px] text-pink-700 text-center">{text}</Text>
+      <View className="bg-[#FFF1F9] border border-[#FBCFE8] rounded-xl p-3 mb-4">
+        <Text className="text-[12px] text-[#E60076] text-center">{text}</Text>
       </View>
     );
   }
@@ -1086,20 +1005,15 @@ export const ChatBubble = ({ type, text, time }: ChatBubbleProps) => {
       className={`mb-4 max-w-[80%] ${isProvider ? "self-end" : "self-start"}`}
     >
       <View
-        className={`rounded-2xl px-4 py-3 ${
-          isProvider ? "bg-pink-500 rounded-br-md" : "bg-gray-100 rounded-bl-md"
-        }`}
+        className={`rounded-2xl px-4 py-3 ${isProvider ? "rounded-br-md" : "bg-[#F3F4F6] rounded-bl-md"}`}
+        style={isProvider ? { backgroundColor: "#FF6EC7" } : undefined}
       >
-        <Text
-          className={`text-[14px] ${
-            isProvider ? "text-white" : "text-gray-800"
-          }`}
-        >
+        <Text className={`text-[14px] ${isProvider ? "text-white" : "text-[#1F2937]"}`}>
           {text}
         </Text>
       </View>
 
-      {time && <Text className="text-[10px] text-gray-400 mt-1">{time}</Text>}
+      {time && <Text className="text-[10px] text-[#9CA3AF] mt-1">{time}</Text>}
     </View>
   );
 };
@@ -1160,8 +1074,8 @@ export function WorkingHourRow({ day, initialEnabled = false, initialStartTime, 
           onPress={() => { const next = !enabled; setEnabled(next); onChange?.(next, startTime, endTime); }}
           className="flex-row items-center gap-2"
         >
-          <Feather
-            name={enabled ? "check-square" : "square"}
+          <Ionicons
+            name={enabled ? "checkbox-outline" : "square-outline"}
             size={18}
             color={enabled ? "#EC4899" : "#9CA3AF"}
           />
@@ -1236,7 +1150,7 @@ export function UnavailableDateRow({ date, onDelete }: { date: string; onDelete?
       <Text className="text-[13px] text-gray-700">{date}</Text>
 
       <TouchableOpacity onPress={onDelete}>
-        <Feather name="x" size={16} color="#EF4444" />
+        <Ionicons name="close-outline" size={16} color="#EF4444" />
       </TouchableOpacity>
     </View>
   );
@@ -1272,9 +1186,20 @@ interface EmptyListProps {
 
 export const EmptyList: React.FC<EmptyListProps> = ({ message, icon }) => {
   return (
-    <View style={styles.container}>
-      {icon && <Image source={icon} style={styles.icon} resizeMode="contain" />}
-      <Text style={styles.text}>{message || "Nothing to show here!"}</Text>
+    <View className="flex-1 items-center justify-center px-[24px] py-[48px]">
+      <View className="w-[56px] h-[56px] rounded-full bg-[#FCE7F3] items-center justify-center mb-[16px]">
+        {icon ? (
+          <Image source={icon} style={{ width: 28, height: 28 }} resizeMode="contain" />
+        ) : (
+          <Ionicons name="file-tray-outline" size={26} color="#F6339A" />
+        )}
+      </View>
+      <Text
+        className="text-[14px] text-[#667085] text-center"
+        style={{ fontFamily: "Manrope_500Medium" }}
+      >
+        {message || "Nothing to show here yet"}
+      </Text>
     </View>
   );
 };
@@ -1807,7 +1732,7 @@ export const InfoRowText = ({
       {icon}
       <View>
         <Text
-          className="text-[#6A7282] text-[14px]"
+          className="text-[#667085] text-[14px]"
           style={{ fontFamily: "Manrope_400Regular" }}
         >
           {label}
@@ -1871,7 +1796,7 @@ export const ToggleButton: React.FC<ToggleButtonProps> = ({
         <Text style={[styles.labely, { right: 8 }]}>{trueLabel}</Text>
       </Pressable>
 
-      <Text className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-1">
+      <Text className="font-600 text-[10px] leading-[10px] text-[#F04438] mt-1">
         {errorMessage}
       </Text>
     </View>
@@ -2000,7 +1925,7 @@ export const CategorySelector: React.FC<CategorySelectorProps> = ({
         </ScrollView>
       </View>
 
-      <Text className="font-600 text-[10px] leading-[10px] text-[#FF0000] mt-1">
+      <Text className="font-600 text-[10px] leading-[10px] text-[#F04438] mt-1">
         {errorMessage}
       </Text>
     </View>
@@ -2018,6 +1943,50 @@ interface StatusModalProps {
   onClose: () => void;
 }
 
+const PARTICLE_ANGLES = [0, 60, 120, 180, 240, 300];
+
+function SuccessParticle({ visible, angle }: { visible: boolean; angle: number }) {
+  const progress = useSharedValue(0);
+
+  useEffect(() => {
+    if (visible) {
+      progress.value = 0;
+      progress.value = withDelay(150, withTiming(1, { duration: 550, easing: Easing.out(Easing.cubic) }));
+    }
+  }, [visible]);
+
+  const radians = (angle * Math.PI) / 180;
+  const distance = 46;
+
+  const style = useAnimatedStyle(() => ({
+    opacity: 1 - progress.value,
+    transform: [
+      { translateX: Math.cos(radians) * distance * progress.value },
+      { translateY: Math.sin(radians) * distance * progress.value },
+      { scale: 1 - progress.value * 0.4 },
+    ],
+  }));
+
+  return (
+    <Reanimated.View
+      style={[
+        {
+          position: "absolute",
+          top: "50%",
+          left: "50%",
+          width: 8,
+          height: 8,
+          borderRadius: 4,
+          marginTop: -4,
+          marginLeft: -4,
+          backgroundColor: angle % 120 === 0 ? "#FF6EC7" : "#FFD700",
+        },
+        style,
+      ]}
+    />
+  );
+}
+
 export const StatusModal: React.FC<StatusModalProps> = ({
   visible,
   type,
@@ -2027,22 +1996,41 @@ export const StatusModal: React.FC<StatusModalProps> = ({
   onClose,
 }) => {
   const isError = type === "error";
+  const scale = useSharedValue(0);
+
+  useEffect(() => {
+    if (visible) {
+      scale.value = 0;
+      scale.value = withSpring(1, { damping: 9, stiffness: 160, mass: 0.7 });
+    }
+  }, [visible]);
+
+  const iconStyle = useAnimatedStyle(() => ({
+    transform: [{ scale: scale.value }],
+  }));
 
   return (
     <Modal transparent animationType="fade" visible={visible}>
       <View style={styles.overlay}>
         <View style={styles.containerxt}>
-          <View
-            style={[
-              styles.iconWrapper,
-              { backgroundColor: isError ? "#FFE5E5" : "#E6F9EE" },
-            ]}
-          >
-            <Ionicons
-              name={isError ? "close-circle" : "checkmark-circle"}
-              size={40}
-              color={isError ? "#E53935" : "#2E7D32"}
-            />
+          <View style={{ width: 70, height: 70, marginBottom: 12 }}>
+            {!isError &&
+              PARTICLE_ANGLES.map((angle) => (
+                <SuccessParticle key={angle} visible={visible} angle={angle} />
+              ))}
+            <Reanimated.View
+              style={[
+                styles.iconWrapper,
+                { backgroundColor: isError ? "#FFE5E5" : "#E6F9EE", marginBottom: 0 },
+                iconStyle,
+              ]}
+            >
+              <Ionicons
+                name={isError ? "close-circle" : "checkmark-circle"}
+                size={40}
+                color={isError ? "#E53935" : "#2E7D32"}
+              />
+            </Reanimated.View>
           </View>
 
           {title && <Text style={styles.title}>{title}</Text>}
@@ -2608,7 +2596,7 @@ export function WithdrawFundsModal({
 
                   {amountValue > availableBalance ? (
                     <Text
-                      className="text-[12px] text-[#B42318]"
+                      className="text-[12px] text-[#F04438]"
                       style={{ fontFamily: "Manrope_400Regular" }}
                     >
                       Amount cannot exceed available balance.
@@ -3377,7 +3365,7 @@ export function SearchableSelect({
 
       {error ? (
         <Text
-          className="text-[12px] text-[#B42318]"
+          className="text-[12px] text-[#F04438]"
           style={{ fontFamily: "Manrope_400Regular" }}
         >
           {error}
@@ -3604,7 +3592,7 @@ export function AddBankAccountBody({
 
           {accError ? (
             <Text
-              className="text-[12px] text-[#B42318]"
+              className="text-[12px] text-[#F04438]"
               style={{ fontFamily: "Manrope_400Regular" }}
             >
               {accError}

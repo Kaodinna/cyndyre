@@ -149,7 +149,7 @@ function Dot({ state }: { state: "done" | "todo" }) {
     <View className="items-center justify-center">
       <View
         className={`w-[12px] h-[12px] rounded-full ${
-          state === "done" ? "bg-[#22C55E]" : "bg-[#D1D5DB]"
+          state === "done" ? "bg-[#10B981]" : "bg-[#D1D5DB]"
         }`}
       />
     </View>
@@ -157,8 +157,8 @@ function Dot({ state }: { state: "done" | "todo" }) {
 }
 
 function Stepper({ step }: { step: 0 | 1 | 2 }) {
-  const left = step >= 1 ? "bg-[#22C55E]" : "bg-[#E5E7EB]";
-  const right = step >= 2 ? "bg-[#22C55E]" : "bg-[#E5E7EB]";
+  const left = step >= 1 ? "bg-[#10B981]" : "bg-[#E5E7EB]";
+  const right = step >= 2 ? "bg-[#10B981]" : "bg-[#E5E7EB]";
 
   return (
     <View>
@@ -205,7 +205,7 @@ function Stepper({ step }: { step: 0 | 1 | 2 }) {
 
 function TimelineRow({ e, isLast }: { e: TimelineEvent; isLast: boolean }) {
   const isSuccess = e.tone === "success";
-  const dotBg = isSuccess ? "bg-[#22C55E]" : "bg-[#22C55E]";
+  const dotBg = isSuccess ? "bg-[#10B981]" : "bg-[#10B981]";
   const titleColor = isSuccess ? "text-[#050404]" : "text-[#050404]";
 
   return (
@@ -296,7 +296,7 @@ export default function OrderTrackingScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8F8FF]">
+    <SafeAreaView className="flex-1 bg-[#FFF8FB]">
       <StatusBar barStyle="dark-content" />
 
       {/* Header */}

@@ -1,5 +1,4 @@
 import {
-  Text,
   View,
   Image,
   Pressable,
@@ -10,7 +9,6 @@ import {
   TextInput,
   ScrollView,
   KeyboardAvoidingView,
-  Alert,
   ActivityIndicator,
   StyleSheet,
 } from "react-native";
@@ -20,19 +18,27 @@ import { useForm, Controller } from "react-hook-form";
 import { yupResolver } from "@hookform/resolvers/yup";
 import { loginSchema } from "@/helpers/schema";
 import React, { useState, useEffect, useRef } from "react";
-import { MaterialCommunityIcons } from "@expo/vector-icons";
 import axios from "axios";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { StatusBar } from "expo-status-bar";
 import { useAuth } from "@/components/AuthContext";
 import { SERVER_URL } from "@/utils/axios/axios";
+import { useGoogleAuth, isGoogleAuthConfigured } from "@/hooks/use-google-auth";
+import { googleLogin } from "@/services/api/request";
+import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { colors, radius, spacing } from "@/constants/theme";
+import { useNotification } from "@/components/NotificationContext";
+
 export default function LoginScreen() {
   const baseUrl = `${SERVER_URL}/api/v1`;
+  const { showNotification } = useNotification();
 
   const [loading, setLoading] = useState(false);
   const [isPasswordVisible, setIsPasswordVisible] = useState(false);
   const [allFieldsFilled, setAllFieldsFilled] = useState(false);
   const { login } = useAuth();
+  const [googleRequest, googleResponse, promptGoogleAuth] = useGoogleAuth();
   const {
     watch,
     control,
@@ -106,245 +112,246 @@ export default function LoginScreen() {
         });
         router.push("/(drawer)/(tabs)");
       } else {
-        Alert.alert(
-          "Error!",
-          "An unexpected error occurred. Please try again.",
-        );
+        showNotification({
+          type: "error",
+          title: "Error",
+          message: "An unexpected error occurred. Please try again.",
+        });
       }
     } catch (error: any) {
-      const errorMessage = error.response?.data?.message;
+      const errorMessage =
+        error.response?.data?.message ?? "Login failed. Please try again.";
 
-      Alert.alert("Error!", errorMessage);
+      showNotification({
+        type: "error",
+        title: "Error",
+        message: errorMessage,
+      });
     } finally {
       setLoading(false);
     }
   };
 
+  useEffect(() => {
+    const handleGoogleResponse = async () => {
+      if (googleResponse?.type !== "success") {
+        if (googleResponse?.type === "error") {
+          showNotification({
+            type: "error",
+            title: "Error",
+            message: "Google sign-in failed. Please try again.",
+          });
+        }
+        return;
+      }
+
+      const idToken = googleResponse.authentication?.idToken;
+      if (!idToken) {
+        showNotification({
+          type: "error",
+          title: "Error",
+          message: "Could not get Google credentials. Please try again.",
+        });
+        return;
+      }
+
+      try {
+        setLoading(true);
+        const response = await googleLogin(idToken);
+        await login({
+          accessToken: response.data.data.accessToken,
+          role: (response.data.data.user as any).role,
+          fullName: (response.data.data.user as any).fullName,
+          email: (response.data.data.user as any).email,
+          id: (response.data.data.user as any).id,
+        });
+        router.push("/(drawer)/(tabs)");
+      } catch (error: any) {
+        const errorMessage =
+          error.response?.data?.message ?? "Google sign-in failed. Please try again.";
+        showNotification({
+          type: "error",
+          title: "Error",
+          message: errorMessage,
+        });
+      } finally {
+        setLoading(false);
+      }
+    };
+
+    handleGoogleResponse();
+  }, [googleResponse]);
+
   const google = require("../assets/images/Google - Original.jpg");
   const apple = require("../assets/images/Apple - Original-2.jpg");
-  const logo = require("../assets/images/logo.png");
+  const logo = require("../assets/images/logo2.png");
   if (loading)
     return (
       <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#FF6EC7" />
+        <ActivityIndicator size="large" color={colors.pink[500]} />
       </View>
     );
   return (
-    <SafeAreaView
-      className="flex-1"
-      edges={["top"]}
-      style={{ backgroundColor: "#FF6EC7" }}
-    >
-      <StatusBar style="dark" backgroundColor="#FF6EC7" />
+    <SafeAreaView className="flex-1" edges={["top"]} style={{ backgroundColor: colors.surface.page }}>
+      <StatusBar style="dark" backgroundColor={colors.surface.page} />
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: "white" }}
+        style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <View className="px-4 flex flex-col bg-[#FF6EC7]">
-          <Link href={"/"}>
-            <Ionicons name="arrow-back-outline" size={24} color={"#FFFFFF"} />
-          </Link>
-          <View className="flex justify-center items-center">
-            <Image source={logo} />
+        <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+          <Pressable onPress={() => router.push("/")} style={styles.backButton} hitSlop={12}>
+            <Ionicons name="arrow-back-outline" size={22} color={colors.text.primary} />
+          </Pressable>
+          <View style={{ alignItems: "center", marginTop: 0 }}>
+            <Image source={logo} style={{ height: 40, resizeMode: "contain" }} />
           </View>
         </View>
 
-        <ScrollView className="" alwaysBounceVertical={false}>
-          <View>
-            <View className="flex flex-col gap-[8px] px-4 mt-5">
-              <Text
-                style={{ fontFamily: "Manrope_700Bold" }}
-                className="text-[24px] text-[#050404]"
-              >
-                Log into your account
-              </Text>
+        <ScrollView alwaysBounceVertical={false} contentContainerStyle={{ flexGrow: 1 }}>
+          <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.xs }}>
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="pageTitleSm">Log into your account</Text>
 
               <View className="flex flex-row items-center">
-                <Text
-                  className=" text-[16px]"
-                  style={{ fontFamily: "Manrope_400Regular" }}
-                >
+                <Text variant="body" color={colors.text.secondary}>
                   Already have an account?
                 </Text>
 
-                <Pressable
-                  className="m-0 p-0"
-                  onPress={() => router.push("/signup")}
-                >
-                  <Text
-                    className="text-[#312ECB]  text-[16px] ml-1"
-                    style={{ fontFamily: "Manrope_400Regular" }}
-                  >
+                <Pressable onPress={() => router.push("/signup")}>
+                  <Text variant="bodyMedium" color={colors.pink[700]} style={{ marginLeft: 4 }}>
                     Create Account
                   </Text>
                 </Pressable>
               </View>
             </View>
-            <View className="flex flex-col px-4 mt-10">
-              <View className="flex flex-col mb-[40px]">
-                <View className="flex flex-col mb-[40px]">
-                  <View className="flex flex-col mb-[16px]">
-                    <Text
-                      style={{
-                        fontFamily: "Manrope_400Regular",
-                      }}
-                      className=" text-[16px] mb-[12px]"
-                    >
-                      Email Address
+
+            <View style={{ marginTop: spacing.md, gap: spacing.lg }}>
+              <View style={{ gap: spacing.md }}>
+                <View style={{ gap: spacing.xs }}>
+                  <Text variant="label" color={colors.text.secondary}>
+                    Email Address
+                  </Text>
+                  <Controller
+                    control={control}
+                    rules={{
+                      required: true,
+                    }}
+                    render={({ field: { onChange, value } }) => (
+                      <TextInput
+                        textContentType="username" // iOS
+                        autoComplete="email" // Android/modern RN
+                        importantForAutofill="yes" // Android
+                        keyboardType="email-address"
+                        onChangeText={onChange}
+                        value={value}
+                        placeholder="Input your email address"
+                        placeholderTextColor={colors.text.muted}
+                        style={[
+                          styles.input,
+                          { borderColor: value ? colors.text.primary : colors.border.default },
+                        ]}
+                      />
+                    )}
+                    name="email"
+                  />
+                  <Animated.View style={{ opacity: fadeAnim }}>
+                    <Text variant="caption" color={colors.status.error}>
+                      {errors.email ? errors.email.message : "   "}
                     </Text>
-                    <Controller
-                      control={control}
-                      rules={{
-                        required: true,
-                      }}
-                      render={({ field: { onChange, value } }) => (
+                  </Animated.View>
+                </View>
+
+                <View style={{ gap: spacing.xs }}>
+                  <Text variant="label" color={colors.text.secondary}>
+                    Password
+                  </Text>
+                  <Controller
+                    control={control}
+                    rules={{
+                      required: true,
+                    }}
+                    render={({ field: { onChange, value } }) => (
+                      <View
+                        style={[
+                          styles.input,
+                          styles.inputRow,
+                          { borderColor: value ? colors.text.primary : colors.border.default },
+                        ]}
+                      >
                         <TextInput
-                          textContentType="username" // iOS
-                          autoComplete="email" // Android/modern RN
-                          importantForAutofill="yes" // Android
-                          keyboardType="email-address"
+                          style={{ flex: 1 }}
                           onChangeText={onChange}
                           value={value}
-                          placeholder="Input your email address"
-                          className={`rounded-[4px] border-[1px] px-[16px] py-[13px] ${
-                            !value ? "border-[#B2B1B1]" : "border-[#050404]"
-                          }`}
+                          secureTextEntry={!isPasswordVisible}
+                          placeholder="Input your password"
+                          placeholderTextColor={colors.text.muted}
+                          textContentType="password" // iOS
+                          autoComplete="password" // Android/modern RN
+                          importantForAutofill="yes"
                         />
-                      )}
-                      name="email"
-                    />
-                    <Animated.View
-                      style={{
-                        opacity: fadeAnim,
-                      }}
-                    >
-                      <Text className="font-600 text-[10px] leading-[10px] text-[#FF0000]">
-                        {errors.email ? errors.email.message : "   "}
-                      </Text>
-                    </Animated.View>
-                  </View>
-                  <View className="flex flex-col mb-[16px]">
-                    <Text
-                      style={{
-                        fontFamily: "Manrope_400Regular",
-                      }}
-                      className=" text-[16px] mb-[12px]"
-                    >
-                      Password
-                    </Text>
-                    <Controller
-                      control={control}
-                      rules={{
-                        required: true,
-                      }}
-                      render={({ field: { onChange, value } }) => (
-                        <View
-                          className={`rounded-[4px] border-[1px] px-[16px] py-[13px] flex flex-row items-center ${
-                            !value ? "border-[#B2B1B1]" : "border-[#050404]"
-                          }`}
+                        <Pressable
+                          onPress={() => setIsPasswordVisible(!isPasswordVisible)}
+                          hitSlop={8}
                         >
-                          <TextInput
-                            style={{
-                              flex: 1,
-                            }}
-                            onChangeText={onChange}
-                            value={value}
-                            secureTextEntry={!isPasswordVisible}
-                            placeholder="Input your password"
-                            textContentType="password" // iOS
-                            autoComplete="password" // Android/modern RN
-                            importantForAutofill="yes"
+                          <Ionicons
+                            name={isPasswordVisible ? "eye-outline" : "eye-off-outline"}
+                            size={20}
+                            color={colors.text.muted}
                           />
-                          <Pressable
-                            onPress={() =>
-                              setIsPasswordVisible(!isPasswordVisible)
-                            }
-                          >
-                            <MaterialCommunityIcons
-                              name={isPasswordVisible ? "eye" : "eye-off"}
-                              size={20}
-                              color="#ADBED8"
-                            />
-                          </Pressable>
-                        </View>
-                      )}
-                      name="password"
-                    />
-                    <Animated.View
-                      style={{
-                        opacity: fadeAnim,
-                      }}
-                    >
-                      <Text className="font-600 text-[10px] leading-[10px] text-[#FF0000]">
-                        {errors.password ? errors.password.message : "   "}
-                      </Text>
-                    </Animated.View>
-                  </View>
-
-                  <View className="flex flex-row gap-[4px]">
-                    <Link href={"/forgotPassword"} asChild>
-                      <Pressable>
-                        <Text
-                          style={{ fontFamily: "Manrope_400Regular" }}
-                          className=" text-[14px] text-[#050404]"
-                        >
-                          Forgot Password
-                        </Text>
-                      </Pressable>
-                    </Link>
-                  </View>
+                        </Pressable>
+                      </View>
+                    )}
+                    name="password"
+                  />
+                  <Animated.View style={{ opacity: fadeAnim }}>
+                    <Text variant="caption" color={colors.status.error}>
+                      {errors.password ? errors.password.message : "   "}
+                    </Text>
+                  </Animated.View>
                 </View>
-                {/* <Link href={"/verifyEmail"} asChild> */}
-                <Pressable
-                  onPress={handleSubmit(handleLogin)}
-                  // disabled={!allFieldsFilled}
-                  className={`${
-                    allFieldsFilled ? " bg-[#FF6EC7]" : "bg-[#B2B1B1]"
-                  } h-[48px] rounded-[4px] justify-center`}
-                >
-                  <Text
-                    className=" text-[16px] text-[#FFFFFF] text-center"
-                    style={{ fontFamily: "Manrope_500Medium" }}
-                  >
-                    Login
-                  </Text>
-                </Pressable>
-                {/* </Link> */}
-              </View>
-              <View className="flex flex-row items-center justify-between mb-[30px]">
-                <View className="w-[45%] border-[#373636] border-t-[1px]"></View>
-                <Text
-                  style={{ fontFamily: "Manrope_400Regular" }}
-                  className="text-[16px]"
-                >
-                  Or
-                </Text>
-                <View className="w-[45%] border-[#373636] border-t-[1px]"></View>
-              </View>
-              <View className="flex flex-col gap-[20px] mb-32">
-                <Pressable className="rounded-[4px] flex flex-row justify-center border-[#050404] border-[1px] py-[15px] px-[20px]">
-                  <View className="flex flex-row items-center gap-3">
-                    <Image source={google} className="h-[19px] w-[19px]" />
-                    <Text
-                      style={{ fontFamily: "Manrope_500Medium" }}
-                      className="text-[16px]"
-                    >
-                      Continue with Google
+
+                <Link href={"/forgotPassword"} asChild>
+                  <Pressable>
+                    <Text variant="body" color={colors.text.primary}>
+                      Forgot Password
                     </Text>
-                  </View>
-                </Pressable>
-                <Pressable className="rounded-[4px] flex flex-row justify-center border-[#050404] border-[1px] py-[15px] px-[20px]">
-                  <View className="flex flex-row items-center gap-3">
-                    <Image source={apple} className="h-[19px] w-[19px]" />
-                    <Text
-                      style={{ fontFamily: "Manrope_500Medium" }}
-                      className="text-[16px]"
-                    >
-                      Continue with Apple
-                    </Text>
-                  </View>
-                </Pressable>
+                  </Pressable>
+                </Link>
               </View>
+
+              <Button
+                onPress={handleSubmit(handleLogin)}
+                disabled={!allFieldsFilled}
+              >
+                Login
+              </Button>
+            </View>
+
+            <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm, marginVertical: spacing.xl }}>
+              <View style={{ flex: 1, height: 1, backgroundColor: colors.border.default }} />
+              <Text variant="body" color={colors.text.muted}>
+                Or
+              </Text>
+              <View style={{ flex: 1, height: 1, backgroundColor: colors.border.default }} />
+            </View>
+
+            <View style={{ gap: spacing.md, paddingBottom: spacing.xxl }}>
+              <Button
+                variant="outline"
+                disabled={!googleRequest || !isGoogleAuthConfigured}
+                onPress={() => promptGoogleAuth()}
+              >
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                  <Image source={google} style={{ height: 19, width: 19 }} />
+                  <Text variant="bodyMedium">Continue with Google</Text>
+                </View>
+              </Button>
+              <Button variant="outline">
+                <View style={{ flexDirection: "row", alignItems: "center", gap: spacing.sm }}>
+                  <Image source={apple} style={{ height: 19, width: 19 }} />
+                  <Text variant="bodyMedium">Continue with Apple</Text>
+                </View>
+              </Button>
             </View>
           </View>
         </ScrollView>
@@ -357,37 +364,27 @@ const styles = StyleSheet.create({
     flex: 1,
     justifyContent: "center",
     alignItems: "center",
+    backgroundColor: colors.surface.page,
   },
-  card: {
-    shadowColor: "#000",
-    shadowOffset: { width: 0, height: 0.5 },
-    shadowOpacity: 0.4,
-    shadowRadius: 4,
-    elevation: 10,
-  },
-  hList: {
-    marginTop: 10,
-    backgroundColor: "white",
-    paddingVertical: 10,
-    borderRadius: 4,
-  },
-  sectionTitle: {
-    fontFamily: "Manrope_600SemiBold",
-    fontSize: 16,
-  },
-  sectionAction: {
-    fontFamily: "Manrope_600SemiBold",
-    fontSize: 12,
-    color: "#FF6EC7",
-  },
-  iconBtn: {
+  backButton: {
     width: 40,
     height: 40,
-    borderRadius: 100,
-    borderColor: "#FF6EC7",
-    borderWidth: 1,
-    backgroundColor: "#fff",
+    borderRadius: radius.full,
+    alignItems: "center",
     justifyContent: "center",
+    backgroundColor: colors.surface.card,
+  },
+  input: {
+    borderRadius: radius.md,
+    borderWidth: 1,
+    paddingHorizontal: spacing.md,
+    paddingVertical: 13,
+    fontFamily: "Manrope_400Regular",
+    fontSize: 15,
+    color: colors.text.primary,
+  },
+  inputRow: {
+    flexDirection: "row",
     alignItems: "center",
   },
 });

@@ -14,6 +14,7 @@ import { router } from "expo-router";
 import React, { useEffect, useState } from "react";
 import { useAuth } from "@/components/AuthContext";
 import { getUser } from "@/services/api/request";
+import { colors } from "@/constants/theme";
 
 const ROLE_LABEL: Record<string, { label: string; color: string; bg: string }> = {
   customer: { label: "Customer", color: "#7C3AED", bg: "#EDE9FE" },
@@ -79,7 +80,7 @@ export default function ProfileScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       edges={["top"]}
       style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
@@ -146,8 +147,8 @@ export default function ProfileScreen() {
             onPress={handleLogout}
           >
             <View className="flex flex-row items-center gap-3">
-              <Ionicons name="log-out-outline" size={20} color="#EF4444" />
-              <Text className="text-[15px] text-[#EF4444]" style={{ fontFamily: "Manrope_500Medium" }}>Log Out</Text>
+              <Ionicons name="log-out-outline" size={20} color={colors.status.error} />
+              <Text className="text-[15px]" style={{ color: colors.status.error, fontFamily: "Manrope_500Medium" }}>Log Out</Text>
             </View>
           </Pressable>
         </View>

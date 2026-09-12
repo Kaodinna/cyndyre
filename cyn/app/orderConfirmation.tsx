@@ -10,11 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import {
-  FontAwesome6,
-  Ionicons,
-  MaterialCommunityIcons,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useAppDispatch, useAppSelector } from "@/components/store/hooks";
@@ -29,6 +25,8 @@ import { formatNumberToThousands } from "@/components/reusables";
 import { addProductOrder, getShippingAddress } from "@/services/api/request";
 import { router } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
+import { Button } from "@/components/ui/Button";
+import { colors } from "@/constants/theme";
 
 type CartItemProps = {
   id?: string;
@@ -44,10 +42,10 @@ type CartItemProps = {
 function CartItemRow({ id, title, image, description, price, qty, onIncrease, onDecrease }: CartItemProps) {
   return (
     <View className="flex flex-row items-center mt-4 justify-between">
-      <View className="rounded-[8px] flex flex-row p-2">
+      <View className="rounded-[12px] flex flex-row p-2">
         <Image
           source={typeof image === "string" ? { uri: image } : image}
-          className="w-[35%] h-[112px] border-[1px] border-[#E6E6E6] rounded-[8px] mr-2"
+          className="w-[35%] h-[112px] border-[1px] border-[#E6E6E6] rounded-[12px] mr-2"
         />
         <View className="flex flex-col w-[63%]">
           <Text className="text-[13px] text-[#373636] mb-[12px]" style={{ fontFamily: "Manrope_400Regular" }}>
@@ -189,7 +187,7 @@ export default function OrderConfirmation() {
   return (
     <SafeAreaView
       edges={["bottom"]}
-      className="flex-1 flex bg-[#F8F8FF]"
+      className="flex-1 flex bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
       <ScrollView className="mx-4" showsVerticalScrollIndicator={false}>
@@ -215,9 +213,9 @@ export default function OrderConfirmation() {
                 <Pressable
                   onPress={() => router.push("/shippingAddress")}
                   style={styles.card}
-                  className="flex flex-row items-center gap-3 px-[22px] py-[16px] bg-white rounded-[8px]"
+                  className="flex flex-row items-center gap-3 px-[22px] py-[16px] bg-white rounded-[12px]"
                 >
-                  <MaterialCommunityIcons name="map-marker-plus-outline" size={20} color="#FF6EC7" />
+                  <Ionicons name="location-outline" size={20} color="#FF6EC7" />
                   <Text className="text-[13px] text-[#585757]" style={{ fontFamily: "Manrope_400Regular" }}>
                     No saved addresses. Tap to add one.
                   </Text>
@@ -228,7 +226,7 @@ export default function OrderConfirmation() {
                     key={addr.id}
                     onPress={() => setSelectedAddressId(addr.id)}
                     style={styles.card}
-                    className={`flex flex-row items-start gap-3 px-[16px] py-[14px] rounded-[8px] ${
+                    className={`flex flex-row items-start gap-3 px-[16px] py-[14px] rounded-[12px] ${
                       selectedAddressId === addr.id ? "bg-[#FFF1F9] border-[1.5px] border-[#FF6EC7]" : "bg-white"
                     }`}
                   >
@@ -299,24 +297,21 @@ export default function OrderConfirmation() {
           </View>
 
           {!checkout ? (
-            <Pressable
-              onPress={handleProceed}
-              className="bg-[#FF6EC7] h-[48px] rounded-[8px] flex flex-col items-center justify-center mb-8"
-            >
-              <Text className="text-[16px] text-white text-center" style={{ fontFamily: "Manrope_400Regular" }}>
-                Proceed
-              </Text>
-            </Pressable>
+            <Button onPress={handleProceed}>Proceed</Button>
           ) : (
-            <Pressable
-              onPress={handlePayNow}
-              className="bg-[#FF6EC7] h-[48px] rounded-[8px] flex flex-col items-center justify-center mb-8"
-            >
-              <Text className="text-[16px] text-white text-center" style={{ fontFamily: "Manrope_400Regular" }}>
-                Pay Now
-              </Text>
-            </Pressable>
+            <Button onPress={handlePayNow}>Pay Now</Button>
           )}
+
+          <View
+            style={{ flexDirection: "row", alignItems: "center", justifyContent: "center", gap: 6, marginTop: 12, marginBottom: 32 }}
+          >
+            <Ionicons name="lock-closed-outline" size={13} color={colors.text.muted} />
+            <Text
+              style={{ fontFamily: "Manrope_400Regular", fontSize: 12, color: colors.text.muted }}
+            >
+              Secure checkout · Your payment details are protected
+            </Text>
+          </View>
         </View>
       </ScrollView>
     </SafeAreaView>

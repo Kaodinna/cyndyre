@@ -72,7 +72,7 @@ export default function MyOrdersScreen() {
     );
   }
   return (
-    <SafeAreaView className="flex-1 bg-[#F8F8FF] ">
+    <SafeAreaView className="flex-1 bg-[#FFF8FB] ">
       <StatusBar barStyle="dark-content" />
 
       <View className="px-4 flex-1">

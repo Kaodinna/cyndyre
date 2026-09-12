@@ -1,90 +1,146 @@
 import {
-  Text,
   View,
   Image,
   Pressable,
+  TextInput,
   ScrollView,
   KeyboardAvoidingView,
   Platform,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Link } from "expo-router";
-import CustomStatusBar from "@/components/statusbar";
-import React from "react";
+import { Link, router } from "expo-router";
+import { SafeAreaView } from "react-native-safe-area-context";
+import { StatusBar } from "expo-status-bar";
+import React, { useState } from "react";
+import { useForm, Controller } from "react-hook-form";
+import { yupResolver } from "@hookform/resolvers/yup";
+import { forgotPasswordSchema } from "@/helpers/schema";
+import { forgotPassword } from "@/services/api/request";
+import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { colors, radius, spacing } from "@/constants/theme";
+import { useNotification } from "@/components/NotificationContext";
 
 export default function ForgotPasswordScreen() {
-  const logo = require("@/assets/images/logo.png");
+  const logo = require("@/assets/images/logo2.png");
+  const [loading, setLoading] = useState(false);
+  const { showNotification } = useNotification();
+
+  const {
+    control,
+    handleSubmit,
+    formState: { errors },
+  } = useForm({
+    resolver: yupResolver(forgotPasswordSchema),
+    defaultValues: { email: "" },
+  });
+
+  const handleSend = async (formData: { email: string }) => {
+    try {
+      setLoading(true);
+      const response = await forgotPassword(formData.email);
+      showNotification({
+        type: "success",
+        title: "Email sent",
+        message:
+          response.data?.message ??
+          "Check your inbox for instructions to reset your password.",
+      });
+      router.push("/login");
+    } catch (error: any) {
+      showNotification({
+        type: "error",
+        title: "Error",
+        message:
+          error.response?.data?.message ?? "Could not send reset email. Please try again.",
+      });
+    } finally {
+      setLoading(false);
+    }
+  };
+
   return (
-    <CustomStatusBar>
+    <SafeAreaView className="flex-1" edges={["top"]} style={{ backgroundColor: colors.surface.page }}>
+      <StatusBar style="dark" backgroundColor={colors.surface.page} />
       <KeyboardAvoidingView
-        style={{ flex: 1, backgroundColor: "white" }}
+        style={{ flex: 1 }}
         behavior={Platform.OS === "ios" ? "padding" : "height"}
       >
-        <ScrollView className="" alwaysBounceVertical={false}>
-          <View className="">
-            <View className="px-4 flex flex-col bg-[#FF6EC7]">
-              <Link href={"/"}>
-                <Ionicons
-                  name="arrow-back-outline"
-                  size={24}
-                  color={"#FFFFFF"}
-                />
-              </Link>
-              <View className="flex justify-center items-center">
-                <Image source={logo} />
-              </View>
+        <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.sm }}>
+          <Link href={"/"} asChild>
+            <Pressable
+              style={{
+                width: 40,
+                height: 40,
+                borderRadius: radius.full,
+                alignItems: "center",
+                justifyContent: "center",
+                backgroundColor: colors.surface.card,
+              }}
+              hitSlop={12}
+            >
+              <Ionicons name="arrow-back-outline" size={22} color={colors.text.primary} />
+            </Pressable>
+          </Link>
+          <View style={{ alignItems: "center", marginTop: spacing.sm }}>
+            <Image source={logo} style={{ height: 40, resizeMode: "contain" }} />
+          </View>
+        </View>
+
+        <ScrollView alwaysBounceVertical={false}>
+          <View style={{ paddingHorizontal: spacing.md, paddingTop: spacing.xl }}>
+            <View style={{ gap: spacing.xs }}>
+              <Text variant="pageTitleSm">Forgot Password</Text>
+              <Text variant="body" color={colors.text.secondary}>
+                Enter the email you used to create your account so we can
+                send you instructions on how to reset your password.
+              </Text>
             </View>
 
-            <View className="flex flex-col  px-4 mt-5">
-              <View className="flex flex-col mb-[48px]">
-                <View className="flex flex-col mb-[24px]">
-                  <Text
-                    style={{ fontFamily: "Manrope_700Bold" }}
-                    className=" text-[24px] text-[#050404] mb-[8px]"
-                  >
-                    Forgot Password
+            <View style={{ marginTop: spacing.xl, gap: spacing.lg }}>
+              <View style={{ gap: spacing.xs }}>
+                <Text variant="label" color={colors.text.secondary}>
+                  Email Address
+                </Text>
+                <Controller
+                  control={control}
+                  name="email"
+                  render={({ field: { onChange, value } }) => (
+                    <TextInput
+                      value={value}
+                      onChangeText={onChange}
+                      keyboardType="email-address"
+                      autoCapitalize="none"
+                      autoComplete="email"
+                      placeholder="Input your email address"
+                      placeholderTextColor={colors.text.muted}
+                      style={{
+                        borderRadius: radius.md,
+                        borderWidth: 1,
+                        borderColor: value ? colors.text.primary : colors.border.default,
+                        paddingHorizontal: spacing.md,
+                        paddingVertical: 13,
+                        fontFamily: "Manrope_400Regular",
+                        fontSize: 15,
+                        color: colors.text.primary,
+                      }}
+                    />
+                  )}
+                />
+                {errors.email && (
+                  <Text variant="caption" color={colors.status.error}>
+                    {errors.email.message}
                   </Text>
-                  <Text
-                    className=" text-[16px]"
-                    style={{ fontFamily: "Manrope_400Regular" }}
-                  >
-                    Enter the email you used to create your account so we can
-                    send you instructions on how to reset your password.
-                  </Text>
-                </View>
+                )}
               </View>
-              <View>
-                <View className="mb-[40px]">
-                  <Text
-                    className=" text-[16px] mb-[12px]"
-                    style={{ fontFamily: "Manrope_400Regular" }}
-                  >
-                    Email Address
-                  </Text>
-                  <View className="h-[48px] rounded-[4px] py-[13px] px-[16px] border-[#050404] border-[1px]">
-                    <Text
-                      style={{ fontFamily: "Manrope_400Regular" }}
-                      className=" text-[16px] "
-                    >
-                      edwinamah@azy.com
-                    </Text>
-                  </View>
-                </View>
-                <Link href={"/"} asChild>
-                  <Pressable className="bg-[#FF6EC7] h-[48px] rounded-[4px] justify-center">
-                    <Text
-                      className=" text-[16px] text-[#FFFFFF] text-center"
-                      style={{ fontFamily: "Manrope_500Medium" }}
-                    >
-                      Send Email
-                    </Text>
-                  </Pressable>
-                </Link>
-              </View>
+
+              <Button onPress={handleSubmit(handleSend)} loading={loading}>
+                Send Email
+              </Button>
             </View>
           </View>
         </ScrollView>
       </KeyboardAvoidingView>
-    </CustomStatusBar>
+    </SafeAreaView>
   );
 }

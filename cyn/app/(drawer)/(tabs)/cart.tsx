@@ -9,10 +9,7 @@ import {
   ActivityIndicator,
   TextInput,
 } from "react-native";
-import {
-  Ionicons,
-  Octicons,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { RadioButton } from "react-native-paper";
 import React, { useEffect, useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -31,6 +28,8 @@ import { formatNumberToThousands, EmptyList, formatShortDate } from "@/component
 import { getProducts, getServiceProvider, getUpcomingBookings } from "@/services/api/request";
 import { router } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
+import { colors, radius } from "@/constants/theme";
+import { Button } from "@/components/ui/Button";
 
 type ItemProps = {
   id?: string;
@@ -220,7 +219,7 @@ export default function Cart() {
 
   return (
     <SafeAreaView
-      className="flex-1 flex bg-[#F8F8FF] "
+      className="flex-1 flex bg-[#FFF8FB] "
       style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
       {(!user || user?.role === "customer") && (
@@ -243,7 +242,7 @@ export default function Cart() {
               </View>
             </View>
             <Pressable onPress={clear}>
-              <Ionicons name="trash-outline" size={24} color="black" />
+              <Ionicons name="trash-outline" size={22} color={colors.text.primary} />
             </Pressable>
           </View>
           <View className="flex flex-row justify-between items-center w-full px-4 mt-4">
@@ -273,18 +272,13 @@ export default function Cart() {
               >
                 ₦{formatNumberToThousands(totalSelectedCost)}
               </Text>
-              <Pressable
+              <Button
                 onPress={() => router.push("/orderConfirmation")}
                 disabled={selectedItems.length < 1}
-                className={`py-[8px] px-[16px] rounded-[4px]  ${selectedItems.length < 1 ? "bg-[#B2B1B1]" : "bg-[#FF6EC7]"}`}
+                size="sm"
               >
-                <Text
-                  className=" text-[14px] text-white"
-                  style={{ fontFamily: "Manrope_400Regular" }}
-                >
-                  Checkout ({selectedItems?.length})
-                </Text>
-              </Pressable>
+                {`Checkout (${selectedItems?.length})`}
+              </Button>
             </View>
           </View>
           <FlatList
@@ -310,7 +304,7 @@ export default function Cart() {
           {/* Search */}
           <View className="px-4 py-3 border-b border-[#E5E7EB]">
             <View className="h-[50px] bg-white flex-row items-center px-4 border border-[#E5E7EB] rounded-[10px]">
-              <Octicons name="search" size={20} color="#B2B1B1" />
+              <Ionicons name="search-outline" size={20} color="#B2B1B1" />
               <TextInput
                 placeholder="Search conversations..."
                 placeholderTextColor="#B2B1B1"

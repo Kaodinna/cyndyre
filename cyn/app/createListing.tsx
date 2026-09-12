@@ -5,7 +5,7 @@ import {
   CustomTextInputWithIcon,
   MultiPhotoUploader,
 } from "@/components/reusables";
-import { Feather, MaterialIcons, Octicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useState } from "react";
 import {
   Platform,
@@ -150,7 +150,7 @@ const CreateListing = () => {
     );
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 40 : 0 }}
     >
       <KeyboardAvoidingView
@@ -165,7 +165,7 @@ const CreateListing = () => {
               router.back();
             }}
           >
-            <Octicons name="arrow-left" size={20} color="black" />
+            <Ionicons name="arrow-back-outline" size={20} color="#101828" />
             <Text
               className="text-[#101828] text-[16px]"
               style={{ fontFamily: "Manrope_400Regular" }}
@@ -209,7 +209,7 @@ const CreateListing = () => {
         >
           <View>
             {apiError && (
-              <Text className="text-red-500 mb-2 text-center">{apiError}</Text>
+              <Text className="text-[#F04438] mb-2 text-center">{apiError}</Text>
             )}
             {state === 1 && (
               <View className="px-4 py-[16px] flex flex-col gap-[24px]">
@@ -269,8 +269,8 @@ const CreateListing = () => {
                         placeholderTextColor={"#0A0A0A80"}
                         className="w-[48%]"
                         icon={
-                          <Feather
-                            name="dollar-sign"
+                          <Ionicons
+                            name="cash-outline"
                             size={20}
                             color="#99A1AF"
                           />
@@ -290,8 +290,8 @@ const CreateListing = () => {
                         placeholderTextColor={"#0A0A0A80"}
                         className="w-[48%]"
                         icon={
-                          <MaterialIcons
-                            name="access-time"
+                          <Ionicons
+                            name="time-outline"
                             size={20}
                             color="#99A1AF"
                           />

@@ -243,6 +243,12 @@ export const Login = async (formData: LoginProps) => {
 
   return response;
 };
+export const googleLogin = async (idToken: string) => {
+  const response = await apiPost<{
+    data: { user: any; accessToken: string };
+  }>(`/auth/google/mobile`, { idToken });
+  return response;
+};
 export const getProductReviews = async (productId: string) => {
   const response = await apiGetRequest<{ data: [] }>(
     `/product-review?product=${productId}`,

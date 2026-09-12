@@ -9,7 +9,7 @@ import {
 } from "react-native";
 import React, { useCallback, useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
-import { Ionicons, MaterialCommunityIcons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { router } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
 import { getRiderOrders, updateRiderOrderStatus } from "@/services/api/request";
@@ -131,7 +131,7 @@ export default function RiderDeliveriesScreen() {
         {/* Delivery addresses */}
         {item.vendor?.address && (
           <View className="flex flex-row items-start gap-[8px] px-4 pb-2">
-            <MaterialCommunityIcons name="store-outline" size={16} color="#FF6EC7" style={{ marginTop: 2 }} />
+            <Ionicons name="storefront-outline" size={16} color="#FF6EC7" style={{ marginTop: 2 }} />
             <View className="flex-1">
               <Text className="text-[11px] text-[#9CA3AF]" style={{ fontFamily: "Manrope_400Regular" }}>Pickup from vendor</Text>
               <Text className="text-[12px] text-[#374151]" style={{ fontFamily: "Manrope_500Medium" }} numberOfLines={1}>
@@ -168,7 +168,7 @@ export default function RiderDeliveriesScreen() {
               {updatingId === item.id ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <MaterialCommunityIcons name="check-circle-outline" size={16} color="#fff" />
+                <Ionicons name="checkmark-circle-outline" size={16} color="#fff" />
               )}
               <Text className="text-white text-[12px]" style={{ fontFamily: "Manrope_600SemiBold" }}>
                 {next.label}
@@ -181,7 +181,7 @@ export default function RiderDeliveriesScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8F8FF]" edges={["top"]}>
+    <SafeAreaView className="flex-1 bg-[#FFF8FB]" edges={["top"]}>
       {/* Header */}
       <View className="flex flex-row items-center gap-3 px-4 py-3">
         <Pressable onPress={() => router.back()}>

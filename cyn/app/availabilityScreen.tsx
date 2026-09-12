@@ -232,15 +232,15 @@ export default function AvailabilityScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 40 : 0 }}
     >
       {/* Header */}
-      <View className="flex-row items-center gap-3 px-4 py-3 border-b border-gray-100">
+      <View className="flex-row items-center gap-3 px-4 py-3 border-b border-[#F2F4F7]">
         <Pressable onPress={() => router.back()}>
           <Ionicons name="arrow-back" size={20} color="#111827" />
         </Pressable>
-        <Text className="text-[16px] font-semibold text-gray-900">
+        <Text className="text-[16px] font-semibold text-[#101828]">
           Availability Management
         </Text>
       </View>
@@ -256,12 +256,12 @@ export default function AvailabilityScreen() {
 
         {/* Working Hours */}
         <View className="bg-white rounded-2xl p-4 mb-6 shadow-sm">
-          <Text className="text-[14px] font-semibold text-gray-900 mb-3">
+          <Text className="text-[14px] font-semibold text-[#101828] mb-3">
             Regular Working Hours
           </Text>
 
           {loading ? (
-            <Text className="text-[13px] text-gray-400 text-center py-4">
+            <Text className="text-[13px] text-[#98A2B3] text-center py-4">
               Loading availability...
             </Text>
           ) : (
@@ -280,7 +280,7 @@ export default function AvailabilityScreen() {
           )}
 
           <TouchableOpacity
-            className={`mt-4 rounded-full py-3 ${saving || loading ? "bg-pink-300" : "bg-pink-500"}`}
+            className={`mt-4 rounded-full py-3 ${saving || loading ? "bg-[#FFB3E0]" : "bg-[#FF6EC7]"}`}
             onPress={saveWorkingHours}
             disabled={saving || loading}
           >
@@ -293,19 +293,19 @@ export default function AvailabilityScreen() {
         {/* Unavailable Dates */}
         <View className="bg-white rounded-2xl p-4 mb-6 shadow-sm">
           <View className="flex-row items-center justify-between mb-3">
-            <Text className="text-[14px] font-semibold text-gray-900">
+            <Text className="text-[14px] font-semibold text-[#101828]">
               Unavailable Dates
             </Text>
             <TouchableOpacity
-              className="bg-pink-100 px-3 py-1 rounded-full"
+              className="bg-[#FCE7F3] px-3 py-1 rounded-full"
               onPress={() => setShowDatePicker(true)}
             >
-              <Text className="text-pink-600 text-[12px] font-medium">+ Add Date</Text>
+              <Text className="text-[#F6339A] text-[12px] font-medium">+ Add Date</Text>
             </TouchableOpacity>
           </View>
 
           {unavailableDates.length === 0 ? (
-            <Text className="text-[12px] text-gray-400 text-center py-2">
+            <Text className="text-[12px] text-[#98A2B3] text-center py-2">
               No unavailable dates set
             </Text>
           ) : (
@@ -357,16 +357,16 @@ export default function AvailabilityScreen() {
               <View className="flex-row gap-3 mt-4">
                 <Pressable
                   onPress={() => setShowDatePicker(false)}
-                  className="flex-1 py-3 border border-gray-200 rounded-lg items-center"
+                  className="flex-1 py-3 border border-[#E5E7EB] rounded-lg items-center"
                 >
-                  <Text className="text-gray-700">Cancel</Text>
+                  <Text className="text-[#4A5565]">Cancel</Text>
                 </Pressable>
                 <Pressable
                   onPress={() => {
                     setShowDatePicker(false);
                     addUnavailableDate(pickedDate);
                   }}
-                  className="flex-1 py-3 bg-pink-500 rounded-lg items-center"
+                  className="flex-1 py-3 bg-[#FF6EC7] rounded-lg items-center"
                 >
                   <Text className="text-white font-semibold">Add Date</Text>
                 </Pressable>

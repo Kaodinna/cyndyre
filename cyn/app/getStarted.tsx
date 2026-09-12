@@ -1,14 +1,14 @@
 import {
-  Text,
   View,
   StatusBar,
   StyleSheet,
   ImageBackground,
-  Pressable,
 } from "react-native";
-import { Ionicons } from "@expo/vector-icons";
 import { Link } from "expo-router";
 import { LinearGradient } from "expo-linear-gradient";
+import { Text } from "@/components/ui/Text";
+import { Button } from "@/components/ui/Button";
+import { colors, spacing } from "@/constants/theme";
 
 export default function GetStarted() {
   const styles = StyleSheet.create({
@@ -40,29 +40,16 @@ export default function GetStarted() {
         >
           <View className="flex flex-col">
             <View className="h-[60%]"></View>
-            <View className="h-[40%] px-4">
-              <View className="flex flex-col gap-[24px]">
-                <Text
-                  className=" text-[32px] text-[#FFFFFF] text-center"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
-                >
+            <View style={{ height: "40%", paddingHorizontal: spacing.md }}>
+              <View style={{ gap: spacing.lg }}>
+                <Text variant="pageTitleSm" color={colors.white} style={{ textAlign: "center" }}>
                   You want Authentic, here you go!
                 </Text>
-                <Text
-                  className=" text-[16px] text-[#F2F2F2] text-center"
-                  style={{ fontFamily: "Manrope_400Regular" }}
-                >
+                <Text variant="body" color={colors.white} style={{ textAlign: "center" }}>
                   Find it here, buy it now!
                 </Text>
                 <Link href={"/(drawer)/(tabs)"} asChild>
-                  <Pressable className="h-[48px] bg-[#FF6EC7] rounded-[4px] items-center flex justify-center">
-                    <Text
-                      className=" text-[16px] text-center text-[#FFFFFF] items-center"
-                      style={{ fontFamily: "Manrope_500Medium" }}
-                    >
-                      Get Started
-                    </Text>
-                  </Pressable>
+                  <Button>Get Started</Button>
                 </Link>
               </View>
             </View>

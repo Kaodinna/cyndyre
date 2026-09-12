@@ -9,15 +9,9 @@ import {
   StyleSheet,
   ScrollView,
   Alert,
+  Share,
 } from "react-native";
-import {
-  Entypo,
-  Feather,
-  Ionicons,
-  MaterialCommunityIcons,
-  MaterialIcons,
-  Octicons,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useCallback, useEffect, useMemo, useState } from "react";
 import {
   createBooking,
@@ -52,6 +46,35 @@ import { router, useLocalSearchParams } from "expo-router";
 import BottomSheet from "@/components/bottomSheet";
 import { useAuth } from "@/components/AuthContext";
 import * as WebBrowser from "expo-web-browser";
+import { colors, radius, spacing } from "@/constants/theme";
+import { Skeleton } from "@/components/ui/Skeleton";
+import { Button } from "@/components/ui/Button";
+
+function ServiceProviderSkeleton() {
+  return (
+    <View className="flex-1 bg-[#ffffff]">
+      <Skeleton height={220} radius={0} />
+      <View style={{ padding: spacing.md, gap: spacing.lg }}>
+        <View style={{ flexDirection: "row", justifyContent: "space-between", alignItems: "center" }}>
+          <Skeleton width="60%" height={22} />
+          <Skeleton width={60} height={22} radius={radius.full} />
+        </View>
+        <Skeleton width={140} height={14} />
+        <View style={{ flexDirection: "row", gap: spacing.sm }}>
+          {[0, 1, 2].map((i) => (
+            <Skeleton key={i} width={90} height={90} radius={radius.lg} />
+          ))}
+        </View>
+        <View style={{ gap: spacing.xs }}>
+          <Skeleton width="100%" height={14} />
+          <Skeleton width="100%" height={14} />
+          <Skeleton width="50%" height={14} />
+        </View>
+        <Skeleton height={52} radius={radius.md} />
+      </View>
+    </View>
+  );
+}
 
 function to12h(time24: string): string {
   const [h, m] = time24.split(":").map(Number);
@@ -108,7 +131,13 @@ export default function Tab() {
 
   const { id } = useLocalSearchParams();
 
-  const tabs = ["About", "Reviews", "Services"];
+  const tabs = useMemo(
+    () =>
+      products && products.length > 0
+        ? ["About", "Reviews", "Services", "Products"]
+        : ["About", "Reviews", "Services"],
+    [products],
+  );
   const [activeTab, setActiveTab] = useState(0);
   const [formData, setFormData] = useState<AppointmentFormData>({
     providerId: id as string,
@@ -154,12 +183,14 @@ export default function Tab() {
   }, [id]);
 
   useEffect(() => {
+    const vendorUserId = serviceProvider?.user?.id ?? serviceProvider?.user;
+    if (!vendorUserId) return;
     let mounted = true;
 
     const fetchProducts = async () => {
       try {
         setProductsLoading(true);
-        const response = await getProducts(limit);
+        const response = await getProducts(limit, undefined, undefined, vendorUserId);
         mounted && setProducts(response.data);
       } catch (err: any) {
         setError(err?.message);
@@ -172,7 +203,7 @@ export default function Tab() {
     return () => {
       mounted = false;
     };
-  }, [limit]);
+  }, [limit, serviceProvider?.user]);
 
   // Load available dates for next 60 days when step 2 is reached
   useEffect(() => {
@@ -288,7 +319,7 @@ export default function Tab() {
       title: "Home Service",
       description: "Stylist comes to your location",
       extraText: "+ ₦2,000 travel fee",
-      icon: <Feather name="home" size={24} color="#F6339A" />,
+      icon: <Ionicons name="home-outline" size={24} color="#F6339A" />,
     },
   ];
   const PAYMENT_OPTIONS = [
@@ -296,7 +327,7 @@ export default function Tab() {
       id: "deferred",
       title: "Reserve Now, Pay Later",
       description: `Book without immediate payment`,
-      icon: <Feather name="calendar" size={24} color="#F6339A" />,
+      icon: <Ionicons name="calendar-outline" size={24} color="#F6339A" />,
       rules: [
         "✓ Reserve your slot immediately",
         "✓ Payment due at 60% of booking period",
@@ -311,7 +342,7 @@ export default function Tab() {
       title: "Pay Now (Recommended)",
       description: "Secure your appointment immediately",
       extraText: "+ ₦2,000 travel fee",
-      icon: <MaterialIcons name="payment" size={24} color="#00C950" />,
+      icon: <Ionicons name="card-outline" size={24} color="#00C950" />,
       rules: [
         "✓ Appointment confirmed instantly",
         "✓ 100% refund before 60% period",
@@ -403,6 +434,22 @@ export default function Tab() {
     setState((prev) => Math.max(1, prev - 1));
   };
 
+  const handleShare = async () => {
+    const webUrl = process.env.EXPO_PUBLIC_WEB_URL;
+    const slugOrId = serviceProvider?.slug ?? id;
+    if (!webUrl) {
+      Alert.alert("Sharing unavailable", "This app isn't configured with a web link yet.");
+      return;
+    }
+    try {
+      await Share.share({
+        message: `Check out ${serviceProvider?.businessName} on Cynderalla: ${webUrl}/vendor/${slugOrId}`,
+      });
+    } catch {
+      // user cancelled or share failed silently
+    }
+  };
+
   const handleOpenChat = async () => {
     if (!user) {
       router.push("/login");
@@ -444,11 +491,7 @@ export default function Tab() {
     }
   };
   if (pageLoading || loading) {
-    return (
-      <View style={styles.loaderContainer}>
-        <ActivityIndicator size="large" color="#FF6EC7" />
-      </View>
-    );
+    return <ServiceProviderSkeleton />;
   }
 
   return (
@@ -467,28 +510,42 @@ export default function Tab() {
           }}
           className="absolute top-16 left-4 bg-white p-2 rounded-full"
         >
-          <Octicons
-            name="chevron-left"
+          <Ionicons
+            name="chevron-back-outline"
             size={24}
             color="#373636"
             className=""
           />
+        </Pressable>
+        <Pressable
+          onPress={handleShare}
+          className="absolute top-16 right-4 bg-white p-2 rounded-full"
+        >
+          <Ionicons name="share-outline" size={22} color="#373636" />
         </Pressable>
       </View>
       <ScrollView className="pt-2 ">
         <View>
           <View className="flex gap-[8px] px-4 w-full mt-4">
             <View className="flex flex-row justify-between">
-              <Text
-                className="text-[16px]  text-[#101828]"
-                style={{ fontFamily: "Manrope_600SemiBold" }}
-              >
-                {serviceProvider?.businessName}
-              </Text>
-              <View className="bg-[#F0FDF4] px-[10px] py-[2px] rounded-[80px]">
+              <View className="flex flex-row items-center gap-[4px] flex-shrink">
                 <Text
-                  className="text-[14px]  text-[#00A63E]"
+                  className="text-[16px]  text-[#101828]"
                   style={{ fontFamily: "Manrope_600SemiBold" }}
+                >
+                  {serviceProvider?.businessName}
+                </Text>
+                {serviceProvider?.isVerified === true && (
+                  <Ionicons name="checkmark-circle" size={16} color={colors.pink[500]} />
+                )}
+              </View>
+              <View
+                style={{ backgroundColor: colors.status.successBg, borderRadius: radius.full }}
+                className="px-[10px] py-[2px]"
+              >
+                <Text
+                  className="text-[14px]"
+                  style={{ fontFamily: "Manrope_600SemiBold", color: colors.status.success }}
                 >
                   Available now
                 </Text>
@@ -536,8 +593,11 @@ export default function Tab() {
               <Pressable
                 onPress={handleOpenChat}
                 disabled={openChatLoading}
-                className="bg-[#00C950] rounded-[42px] h-[44px] flex items-center justify-center px-[12px] flex-row gap-[8px]"
-                style={{ opacity: openChatLoading ? 0.6 : 1 }}
+                className="rounded-[42px] h-[44px] flex items-center justify-center px-[12px] flex-row gap-[8px]"
+                style={{
+                  backgroundColor: colors.status.success,
+                  opacity: openChatLoading ? 0.6 : 1,
+                }}
               >
                 {openChatLoading ? (
                   <ActivityIndicator size="small" color="white" />
@@ -554,43 +614,17 @@ export default function Tab() {
                 )}
               </Pressable>
               {user ? (
-                <Pressable
+                <Button
                   disabled={isDisabled}
                   onPress={() => setSheetVisible(true)}
-                  className={`
-    flex-1 rounded-[42px] h-[44px]
-    flex items-center justify-center
-    px-[12px] flex-row gap-[8px]
-    ${isDisabled ? "bg-[#F2A1C9]" : "bg-[#F6339A]"}
-  `}
-                  style={({ pressed }) => [
-                    !isDisabled && pressed && { opacity: 0.8 },
-                  ]}
+                  style={{ flex: 1 }}
                 >
-                  <Text
-                    className="text-[16px] text-[#ffffff]"
-                    style={{ fontFamily: "Manrope_600SemiBold" }}
-                  >
-                    {isDisabled ? "Select a service" : "Book Now"}
-                  </Text>
-                </Pressable>
+                  {isDisabled ? "Select a service" : "Book Now"}
+                </Button>
               ) : (
-                <Pressable
-                  onPress={() => router.push("/login")}
-                  className={`
-    flex-1 rounded-[42px] h-[44px]
-    flex items-center justify-center
-    px-[12px] flex-row gap-[8px] bg-[#F6339A]
- }
-  `}
-                >
-                  <Text
-                    className="text-[16px] text-[#ffffff]"
-                    style={{ fontFamily: "Manrope_600SemiBold" }}
-                  >
-                    Please Login
-                  </Text>
-                </Pressable>
+                <Button onPress={() => router.push("/login")} style={{ flex: 1 }}>
+                  Please Login
+                </Button>
               )}
             </View>
             <View className="bg-[#DADADA] mt-6 p-[16px] rounded-[16px] flex flex-row items-center justify-between">
@@ -705,6 +739,47 @@ export default function Tab() {
                   </View>
                 </View>
               )}
+              {activeTab === 3 && (
+                <View className="flex flex-col gap-[16px]">
+                  <View className="bg-[#0000001A] h-[2px]"></View>
+                  {productsLoading ? (
+                    <View className="items-center py-8">
+                      <ActivityIndicator size="small" color="#FF6EC7" />
+                    </View>
+                  ) : (
+                    <View className="flex-row flex-wrap justify-between gap-y-[16px]">
+                      {(products ?? []).map((product: any) => (
+                        <Pressable
+                          key={product.id ?? product._id}
+                          onPress={() => router.push(`/product/${product.id ?? product._id}`)}
+                          style={{ width: "47%" }}
+                        >
+                          <View className="rounded-[14px] overflow-hidden bg-[#FFF8FB]">
+                            <Image
+                              source={{ uri: product.coverImage }}
+                              className="w-full h-[130px]"
+                              resizeMode="contain"
+                            />
+                          </View>
+                          <Text
+                            className="text-[13px] text-[#101828] mt-[6px]"
+                            numberOfLines={1}
+                            style={{ fontFamily: "Manrope_600SemiBold" }}
+                          >
+                            {product.title}
+                          </Text>
+                          <Text
+                            className="text-[13px] text-[#FF6EC7]"
+                            style={{ fontFamily: "Manrope_700Bold" }}
+                          >
+                            ₦{formatNumberToThousands(product.price)}
+                          </Text>
+                        </Pressable>
+                      ))}
+                    </View>
+                  )}
+                </View>
+              )}
             </View>
           </View>
         </View>
@@ -717,7 +792,7 @@ export default function Tab() {
               {selectedItems.size} service selected
             </Text>
             <View className="flex flex-row gap-[8px] items-center ">
-              <MaterialIcons name="access-time" size={16} color="#4A5565" />
+              <Ionicons name="time-outline" size={16} color="#4A5565" />
               <Text
                 className="text-[14px] text-[#4A5565]"
                 style={{ fontFamily: "Manrope_400Regular" }}
@@ -728,29 +803,9 @@ export default function Tab() {
           </View>
 
           {user ? (
-            <Pressable
-              onPress={() => setSheetVisible(true)}
-              className="bg-[#F6339A] px-4 py-2 rounded-[41768300px] h-[48px] flex items-center flex-row"
-            >
-              <Text
-                className="text-white font-semibold text-[16px]"
-                style={{ fontFamily: "Manrope_400Regular" }}
-              >
-                Book Now
-              </Text>
-            </Pressable>
+            <Button onPress={() => setSheetVisible(true)}>Book Now</Button>
           ) : (
-            <Pressable
-              onPress={() => router.push("/login")}
-              className="bg-[#F6339A] px-4 py-2 rounded-[41768300px] h-[48px] flex items-center flex-row"
-            >
-              <Text
-                className="text-white font-semibold text-[16px]"
-                style={{ fontFamily: "Manrope_400Regular" }}
-              >
-                Please Login
-              </Text>
-            </Pressable>
+            <Button onPress={() => router.push("/login")}>Please Login</Button>
           )}
         </View>
       )}
@@ -783,30 +838,30 @@ export default function Tab() {
             {state > 1 && (
               <Pressable
                 onPress={handleBack}
-                className="flex-1 h-[48px] rounded-[42px] border border-pink-500
+                style={{ borderColor: colors.pink[500] }}
+                className="flex-1 h-[48px] rounded-[42px] border
                  flex flex-row justify-center items-center gap-[8px]"
               >
-                <Entypo name="chevron-left" size={20} color="#EC4899" />
-                <Text className="text-pink-500">Back</Text>
+                <Ionicons name="chevron-back-outline" size={20} color={colors.pink[500]} />
+                <Text style={{ color: colors.pink[500] }}>Back</Text>
               </Pressable>
             )}
 
             <Pressable
               disabled={!isStepValid}
               onPress={state < 4 ? handleNext : handleSubmit}
-              className={`
-      flex-1 h-[48px] rounded-[42px]
-      flex flex-row justify-center items-center gap-[8px]
-      ${isStepValid ? "bg-pink-500" : "bg-pink-300"}
-    `}
               style={({ pressed }) => [
+                {
+                  backgroundColor: isStepValid ? colors.pink[500] : colors.pink[200],
+                },
                 isStepValid && pressed && { opacity: 0.8 },
               ]}
+              className="flex-1 h-[48px] rounded-[42px] flex flex-row justify-center items-center gap-[8px]"
             >
               <Text className="text-white text-center">
                 {state === 4 ? "Confirm" : "Continue"}
               </Text>
-              <Entypo name="chevron-right" size={20} color="white" />
+              <Ionicons name="chevron-forward-outline" size={20} color="white" />
             </Pressable>
           </View>
         }
@@ -894,7 +949,7 @@ export default function Tab() {
                 ))}
               </View>
               <InfoCard
-                icon={<Feather name="info" size={20} color="#6A7282" />}
+                icon={<Ionicons name="information-circle-outline" size={20} color="#6A7282" />}
                 title={"Important Information"}
                 rules={[
                   "• All communication must be done via platform chat room",
@@ -953,14 +1008,14 @@ export default function Tab() {
                   value={serviceProvider?.businessAddress}
                 />
                 <InfoRowText
-                  icon={<Feather name="calendar" size={20} color="#6A7282" />}
+                  icon={<Ionicons name="calendar-outline" size={20} color="#6A7282" />}
                   label="Date & Time"
                   value={`${date}  ${selectedTime ? to12h(selectedTime) : ""}`}
                 />
                 <InfoRowText
                   icon={
-                    <MaterialCommunityIcons
-                      name="clock-time-four-outline"
+                    <Ionicons
+                      name="time-outline"
                       size={20}
                       color="#6A7282"
                     />

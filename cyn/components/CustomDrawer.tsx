@@ -1,230 +1,223 @@
-import { View, Text, Pressable, ScrollView } from "react-native";
+import { View, Pressable, ScrollView } from "react-native";
 import { DrawerContentComponentProps } from "@react-navigation/drawer";
 import { router } from "expo-router";
-import FontAwesome5 from "@expo/vector-icons/FontAwesome5";
-import Feather from "@expo/vector-icons/Feather";
-import {
-  AntDesign,
-  FontAwesome,
-  Ionicons,
-  MaterialCommunityIcons,
-  MaterialIcons,
-} from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import { useAuth } from "./AuthContext";
+import { Text } from "@/components/ui/Text";
+import { colors, radius, spacing } from "@/constants/theme";
+
+function DrawerItem({
+  icon,
+  label,
+  onPress,
+}: {
+  icon: React.ReactNode;
+  label: string;
+  onPress: () => void;
+}) {
+  return (
+    <Pressable
+      onPress={onPress}
+      style={{
+        flexDirection: "row",
+        alignItems: "center",
+        gap: spacing.sm,
+        height: 48,
+      }}
+    >
+      {icon}
+      <Text variant="body" color={colors.text.primary}>
+        {label}
+      </Text>
+    </Pressable>
+  );
+}
+
 export default function CustomDrawer(props: DrawerContentComponentProps) {
   const { user, isAuthenticated, logout } = useAuth();
-  return (
-    <View {...props} style={{ paddingHorizontal: 0 }} className="flex-1">
-      <View className="flex-1 bg-[#FF00B8]  py-8 flex-col gap-[32px]">
-        {/* User Info */}
-        <View className="mb-8 bg-[#FF42B6] p-[10px] rounded-[8px] border-[#FFF1F9] border-[1px] mx-[24px] mt-[32px]">
-          <View className="flex flex-row gap-[12px] items-center">
-            <FontAwesome5 name="user-circle" size={40} color="white" />
-            {isAuthenticated ? (
-              <View className="flex flex-col gap-[6px]">
-                <Text
-                  className="text-white font-bold text-[16px]"
-                  style={{ fontFamily: "Manrope_700Bold" }}
-                >
-                  {user?.fullName}
-                </Text>
+  const iconColor = colors.text.secondary;
 
-                <Text
-                  className="text-white text-[12px]"
-                  style={{ fontFamily: "Manrope_500Medium" }}
-                >
+  return (
+    <View {...props} className="flex-1" style={{ backgroundColor: colors.surface.card }}>
+      <View style={{ flex: 1, paddingVertical: spacing.xl, gap: spacing.lg }}>
+        {/* User Info */}
+        <View
+          style={{
+            marginHorizontal: spacing.lg,
+            marginTop: spacing.lg,
+            padding: spacing.md,
+            borderRadius: radius.lg,
+            backgroundColor: colors.pink[50],
+          }}
+        >
+          <View style={{ flexDirection: "row", gap: spacing.sm, alignItems: "center" }}>
+            <Ionicons name="person-circle-outline" size={44} color={colors.pink[500]} />
+            {isAuthenticated ? (
+              <View style={{ gap: 4 }}>
+                <Text variant="subsection">{user?.fullName}</Text>
+                <Text variant="caption" color={colors.text.muted}>
                   {user?.email}
                 </Text>
               </View>
             ) : (
               <Pressable onPress={() => router.push("/login")}>
-                <Text
-                  className="text-white  text-[16px]"
-                  style={{ fontFamily: "Manrope_700Bold" }}
-                >
+                <Text variant="subsection" color={colors.pink[700]}>
                   Login
                 </Text>
               </Pressable>
             )}
           </View>
         </View>
-        <View className="h-[1px] bg-[#FF9ED9]"></View>
+
+        <View style={{ height: 1, backgroundColor: colors.border.default }} />
+
         {/* Menu */}
-        <ScrollView className="flex flex-col mx-[24px]">
-          {user?.role === "customer" && (
-            <Pressable
+        <ScrollView style={{ marginHorizontal: spacing.lg }}>
+          {(user?.role === "customer" || user?.role === "rider") && (
+            <DrawerItem
+              icon={<Ionicons name="person-outline" size={22} color={iconColor} />}
+              label="Profile"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/profile");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Feather name="user" size={24} color="white" />
-              <Text className="text-white">Profile</Text>
-            </Pressable>
+            />
           )}
           {user?.role === "businessOwner" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="person-outline" size={22} color={iconColor} />}
+              label="Profile"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/serviceProviderProfile");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Feather name="user" size={24} color="white" />
-              <Text className="text-white">Profile</Text>
-            </Pressable>
+            />
           )}
           {user?.role === "rider" && (
-            <Pressable
-              onPress={() => {
-                props.navigation.closeDrawer();
-                router.push("/profile");
-              }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Feather name="user" size={24} color="white" />
-              <Text className="text-white">Profile</Text>
-            </Pressable>
-          )}
-          {user?.role === "rider" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="bicycle-outline" size={22} color={iconColor} />}
+              label="My Deliveries"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/riderDeliveries");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <MaterialCommunityIcons name="bike-fast" size={24} color="white" />
-              <Text className="text-white">My Deliveries</Text>
-            </Pressable>
+            />
           )}
           {user?.role !== "businessOwner" && user?.role !== "rider" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="receipt-outline" size={22} color={iconColor} />}
+              label="My Orders"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/myOrders");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Ionicons name="receipt-outline" size={24} color="white" />
-              <Text className="text-white">My Orders</Text>
-            </Pressable>
+            />
           )}
           {user?.role !== "businessOwner" && user?.role !== "rider" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="cart-outline" size={22} color={iconColor} />}
+              label="Cart"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/cart");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Ionicons name="cart-outline" size={24} color="white" />
-              <Text className="text-white">Cart</Text>
-            </Pressable>
+            />
           )}
           {user?.role !== "businessOwner" && user?.role !== "rider" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="calendar-outline" size={22} color={iconColor} />}
+              label="Period Tracker"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/periodTrackerScreen");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Ionicons name="calendar-outline" size={24} color="white" />
-              <Text className="text-white">Period Tracker</Text>
-            </Pressable>
+            />
           )}
           {user?.role !== "businessOwner" && user?.role !== "rider" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="calendar-clear-outline" size={22} color={iconColor} />}
+              label="My Bookings"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/myBookings");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <AntDesign name="schedule" size={24} color="white" />
-              <Text className="text-white">My Bookings</Text>
-            </Pressable>
+            />
           )}
           {user?.role !== "businessOwner" && user?.role !== "rider" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="grid-outline" size={22} color={iconColor} />}
+              label="Category"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/category");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <MaterialIcons name="category" size={24} color="white" />
-              <Text className="text-white">Category</Text>
-            </Pressable>
+            />
           )}
           {user?.role === "businessOwner" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="calendar-outline" size={22} color={iconColor} />}
+              label="Availability"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/availabilityScreen");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <Feather name="calendar" size={24} color="white" />
-              <Text className="text-white">Availability</Text>
-            </Pressable>
+            />
           )}
           {user?.role === "businessOwner" && (
-            <Pressable
+            <DrawerItem
+              icon={<Ionicons name="business-outline" size={22} color={iconColor} />}
+              label="Withdrawal Bank"
               onPress={() => {
                 props.navigation.closeDrawer();
                 router.push("/banks");
               }}
-              className=" flex flex-row gap-[10px] items-center h-[48px]"
-            >
-              <FontAwesome name="bank" size={24} color="white" />
-
-              <Text className="text-white">Withdrawal Bank</Text>
-            </Pressable>
+            />
           )}
         </ScrollView>
+
         {/* Footer */}
-        <View className="mt-auto border-[#FF9ED9] border-t-[1px] mb-[32px]">
+        <View
+          style={{
+            marginTop: "auto",
+            borderTopWidth: 1,
+            borderTopColor: colors.border.default,
+            paddingTop: spacing.lg,
+            marginHorizontal: spacing.lg,
+          }}
+        >
           {isAuthenticated && (
-            <View className="flex flex-col gap-[8px] mt-[24px] ">
-              <View className="flex flex-col gap-[8px] mx-[24px]">
-                <Pressable
-                  onPress={() => {
-                    props.navigation.closeDrawer();
-                    router.push("/settings");
-                  }}
-                  className=" flex flex-row gap-[10px] items-center h-[48px]"
-                >
-                  <Ionicons name="settings-outline" size={24} color="white" />
-                  <Text className="text-white">Settings</Text>
-                </Pressable>
-                <Pressable
-                  onPress={() => {
-                    props.navigation.closeDrawer();
-                    router.push("/cart");
-                  }}
-                  className=" flex flex-row gap-[10px] items-center h-[48px]"
-                >
-                  <MaterialCommunityIcons
-                    name="help-box-outline"
-                    size={24}
-                    color="white"
-                  />
-                  <Text className="text-white">Help Center</Text>
-                </Pressable>
-              </View>
+            <View style={{ gap: spacing.sm }}>
+              <DrawerItem
+                icon={<Ionicons name="settings-outline" size={22} color={iconColor} />}
+                label="Settings"
+                onPress={() => {
+                  props.navigation.closeDrawer();
+                  router.push("/settings");
+                }}
+              />
+              <DrawerItem
+                icon={<Ionicons name="help-circle-outline" size={22} color={iconColor} />}
+                label="Help Center"
+                onPress={() => {
+                  props.navigation.closeDrawer();
+                  router.push("/cart");
+                }}
+              />
               <Pressable
-                className=" bg-white  rounded-tr-[8px] rounded-br-[8px] h-[48px] flex flex-row items-center mr-[24px] pl-[24px] gap-[10px]"
                 onPress={logout}
+                style={{
+                  flexDirection: "row",
+                  alignItems: "center",
+                  gap: spacing.sm,
+                  height: 48,
+                  paddingHorizontal: spacing.md,
+                  borderRadius: radius.md,
+                  backgroundColor: colors.status.errorBg,
+                  marginTop: spacing.xs,
+                }}
               >
-                <MaterialCommunityIcons
-                  name="logout"
-                  size={24}
-                  color="#FF0000"
-                />
-                <Text className="text-center text-pink-600 font-semibold">
+                <Ionicons name="log-out-outline" size={22} color={colors.status.error} />
+                <Text variant="bodyMedium" color={colors.status.error}>
                   Sign Out
                 </Text>
               </Pressable>

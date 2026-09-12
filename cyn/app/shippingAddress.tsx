@@ -7,7 +7,6 @@ import {
   Alert,
   ActivityIndicator,
 } from "react-native";
-import Feather from "@expo/vector-icons/Feather";
 import { Ionicons } from "@expo/vector-icons";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { useCallback, useEffect, useState } from "react";
@@ -24,6 +23,8 @@ import {
 } from "@/components/reusables";
 import BottomSheet from "@/components/bottomSheet";
 import { useAuth } from "@/components/AuthContext";
+import { colors, radius } from "@/constants/theme";
+import { Button } from "@/components/ui/Button";
 
 type FormData = {
   country: string;
@@ -135,7 +136,7 @@ export default function ShippingAddressScreen() {
   };
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8F8FF]" edges={["bottom"]}>
+    <SafeAreaView className="flex-1 bg-[#FFF8FB]" edges={["bottom"]}>
       <View className="flex-1">
         {listLoading ? (
           <View className="flex-1 justify-center items-center">
@@ -180,7 +181,7 @@ export default function ShippingAddressScreen() {
                     )}
                   </View>
                   <Pressable onPress={() => handleDelete(item.id)} hitSlop={8}>
-                    <Ionicons name="trash-outline" size={18} color="#FF4444" />
+                    <Ionicons name="trash-outline" size={18} color={colors.status.error} />
                   </Pressable>
                 </View>
               </View>
@@ -192,17 +193,9 @@ export default function ShippingAddressScreen() {
             }
           />
         )}
-        <Pressable
-          className="bg-[#FF6EC7] py-[12px] rounded-[8px] mb-4 mx-4"
-          onPress={() => setSheetVisible(true)}
-        >
-          <Text
-            className="text-center text-[16px] text-white"
-            style={{ fontFamily: "Manrope_400Regular" }}
-          >
-            Add New Address
-          </Text>
-        </Pressable>
+        <Button style={{ marginBottom: 16, marginHorizontal: 16 }} onPress={() => setSheetVisible(true)}>
+          Add New Address
+        </Button>
       </View>
 
       <BottomSheet
@@ -215,18 +208,9 @@ export default function ShippingAddressScreen() {
         title={"Add New Shipping Address"}
         maxHeight={0.94}
         footer={
-          <Pressable
-            onPress={handleSave}
-            disabled={saving}
-            className="flex-1 h-[48px] rounded-[4px] bg-[#FF6EC7] flex flex-row justify-center items-center gap-[8px]"
-            style={{ opacity: saving ? 0.7 : 1 }}
-          >
-            {saving ? (
-              <ActivityIndicator size="small" color="#fff" />
-            ) : (
-              <Text className="text-white text-[16px]">Save</Text>
-            )}
-          </Pressable>
+          <Button onPress={handleSave} loading={saving} style={{ flex: 1 }}>
+            Save
+          </Button>
         }
       >
         <View className="flex flex-col gap-[12px] mb-4">

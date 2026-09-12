@@ -10,7 +10,7 @@ import {
   ActivityIndicator,
   Alert,
 } from "react-native";
-import { Feather, Octicons } from "@expo/vector-icons";
+import { Ionicons } from "@expo/vector-icons";
 import {
   SafeAreaView,
   useSafeAreaInsets,
@@ -23,6 +23,7 @@ import { useAuth } from "@/components/AuthContext";
 import { getChatMessages } from "@/services/api/request";
 import { getToken, SERVER_URL } from "@/utils/axios/axios";
 import { io, Socket } from "socket.io-client";
+import { colors } from "@/constants/theme";
 
 const BookingChatScreen = () => {
   const insets = useSafeAreaInsets();
@@ -164,16 +165,19 @@ const BookingChatScreen = () => {
       : [systemMessage, ...messages];
 
   return (
-    <SafeAreaView className="flex-1 bg-[#F8F8FF]">
+    <SafeAreaView className="flex-1 bg-[#FFF8FB]">
       <KeyboardAvoidingView
         className="flex-1"
         behavior={Platform.OS === "ios" ? "padding" : "height"}
         keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}
       >
         {/* Header */}
-        <View className="flex-row items-center gap-3 px-4 py-3 border-b border-gray-100">
+        <View
+          className="flex-row items-center gap-3 px-4 py-3 border-b"
+          style={{ borderColor: colors.border.subtle }}
+        >
           <TouchableOpacity onPress={() => router.back()}>
-            <Octicons name="arrow-left" size={24} color="black" />
+            <Ionicons name="arrow-back-outline" size={24} color={colors.text.primary} />
           </TouchableOpacity>
           <Image
             source={
@@ -184,10 +188,13 @@ const BookingChatScreen = () => {
             className="w-10 h-10 rounded-full"
           />
           <View className="flex-1">
-            <Text className="text-[16px] font-semibold text-gray-900">
+            <Text
+              style={{ fontFamily: "Manrope_600SemiBold", color: colors.text.primary }}
+              className="text-[16px]"
+            >
               {providerName}
             </Text>
-            <Text className="text-[12px] text-gray-500" numberOfLines={1}>
+            <Text style={{ color: colors.text.muted }} className="text-[12px]" numberOfLines={1}>
               {bookingRef ? `${bookingRef} • ` : ""}{serviceType}
             </Text>
           </View>
@@ -196,7 +203,7 @@ const BookingChatScreen = () => {
         {/* Messages */}
         {loading ? (
           <View className="flex-1 justify-center items-center">
-            <ActivityIndicator size="large" color="#FF6EC7" />
+            <ActivityIndicator size="large" color={colors.pink[500]} />
           </View>
         ) : (
           <FlatList
@@ -216,13 +223,15 @@ const BookingChatScreen = () => {
 
         {/* Input */}
         <View
-          className="bg-white border-t border-gray-100 px-4 py-3"
-          style={{ paddingBottom: insets.bottom }}
+          className="bg-white border-t px-4 py-3"
+          style={{ borderColor: colors.border.subtle, paddingBottom: insets.bottom }}
         >
           <View className="flex-row items-center gap-3">
             <TextInput
               placeholder="Type a message..."
-              className="flex-1 bg-gray-100 rounded-full px-4 py-3 text-[14px]"
+              placeholderTextColor={colors.text.muted}
+              style={{ backgroundColor: colors.surface.subtle, fontFamily: "Manrope_400Regular" }}
+              className="flex-1 rounded-full px-4 py-3 text-[14px]"
               value={inputText}
               onChangeText={setInputText}
               onSubmitEditing={handleSend}
@@ -232,13 +241,16 @@ const BookingChatScreen = () => {
             <TouchableOpacity
               onPress={handleSend}
               disabled={sending || !inputText.trim()}
-              className="w-10 h-10 rounded-full bg-pink-500 items-center justify-center"
-              style={{ opacity: sending || !inputText.trim() ? 0.5 : 1 }}
+              style={{
+                backgroundColor: colors.pink[500],
+                opacity: sending || !inputText.trim() ? 0.5 : 1,
+              }}
+              className="w-10 h-10 rounded-full items-center justify-center"
             >
               {sending ? (
                 <ActivityIndicator size="small" color="#fff" />
               ) : (
-                <Feather name="send" size={18} color="#fff" />
+                <Ionicons name="send-outline" size={18} color="#fff" />
               )}
             </TouchableOpacity>
           </View>

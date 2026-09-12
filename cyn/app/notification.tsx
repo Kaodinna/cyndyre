@@ -76,7 +76,7 @@ export default function NotificationScreen() {
 
   return (
     <SafeAreaView
-      className="flex-1 bg-[#F8F8FF]"
+      className="flex-1 bg-[#FFF8FB]"
       style={{ paddingTop: Platform.OS === "android" ? 10 : 0 }}
     >
       {/* Header */}
