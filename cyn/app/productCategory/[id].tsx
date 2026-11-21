@@ -108,7 +108,7 @@ export default function Tab() {
     fetchProducts();
   }, [fetchProducts]);
 
-  const logo = require("../../assets/images/logo2.png");
+  const logo = require("../../assets/images/adella-icon-black.png");
   if (loading) {
     return <ProductGridSkeleton />;
   }
@@ -124,8 +124,14 @@ export default function Tab() {
       }}
     >
       <View className="flex flex-row justify-between items-center py-[8px] px-4">
-        <View className="flex justify-center items-center">
-          <Image source={logo} />
+        <View className="flex flex-row justify-center items-center gap-2">
+          <Image source={logo} style={{ width: 28, height: 28 }} />
+          <Text
+            style={{ fontFamily: "Manrope_700Bold" }}
+            className="text-[18px] text-[#050404]"
+          >
+            Adella
+          </Text>
         </View>
         <Image source={profilepix} className="h-[40px] w-[40px]" />
       </View>

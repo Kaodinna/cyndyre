@@ -321,7 +321,7 @@ export default function AvailabilityScreen() {
 
         <InfoAlert
           title="Emergency & Rescheduling Guidelines"
-          description="For unforeseen emergencies, contact Cynderalla support immediately. The platform will help you reschedule the appointment or manage compensation. All changes must be communicated through the platform."
+          description="For unforeseen emergencies, contact Adella support immediately. The platform will help you reschedule the appointment or manage compensation. All changes must be communicated through the platform."
           variant="danger"
         />
       </ScrollView>

@@ -118,7 +118,7 @@ function HomeSkeleton() {
 
 export default function Tab() {
   const profilepix = require("@/assets/images/profilePhoto.jpg");
-  const logo = require("@/assets/images/logo2.png");
+  const logo = require("@/assets/images/adella-icon-black.png");
   const { user, isAuthenticated, logout } = useAuth();
   const [open, setOpen] = useState(false);
   const [openDownload, setOpenDownload] = useState(false);
@@ -640,8 +640,14 @@ export default function Tab() {
             </View>
           </Pressable>
 
-          <View className="flex justify-center items-center">
-            <Image source={logo} />
+          <View className="flex flex-row justify-center items-center gap-2">
+            <Image source={logo} style={{ width: 28, height: 28 }} />
+            <Text
+              style={{ fontFamily: "Manrope_700Bold" }}
+              className="text-[18px] text-[#050404]"
+            >
+              Adella
+            </Text>
           </View>
 
           {!user || user.role === "customer" ? (

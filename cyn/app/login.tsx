@@ -184,7 +184,7 @@ export default function LoginScreen() {
 
   const google = require("../assets/images/Google - Original.jpg");
   const apple = require("../assets/images/Apple - Original-2.jpg");
-  const logo = require("../assets/images/logo2.png");
+  const logo = require("../assets/images/adella-icon.png");
   if (loading)
     return (
       <View style={styles.loaderContainer}>

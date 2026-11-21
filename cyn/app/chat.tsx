@@ -156,7 +156,7 @@ const BookingChatScreen = () => {
   const systemMessage: Message = {
     id: "__system__",
     type: "system",
-    text: "Important: All booking-related communication must be done through this platform for evidence and protection. Cynderalla will prioritize customer experience in case of disputes.",
+    text: "Important: All booking-related communication must be done through this platform for evidence and protection. Adella will prioritize customer experience in case of disputes.",
   };
 
   const displayMessages: Message[] =

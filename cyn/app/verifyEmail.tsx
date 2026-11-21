@@ -9,7 +9,7 @@ import { Button } from "@/components/ui/Button";
 import { colors, radius, spacing } from "@/constants/theme";
 
 export default function VerifyEmailScreen() {
-  const logo = require("../assets/images/logo2.png");
+  const logo = require("../assets/images/adella-icon.png");
   return (
     <SafeAreaView className="flex-1" edges={["top"]} style={{ backgroundColor: colors.surface.page }}>
       <StatusBar style="dark" backgroundColor={colors.surface.page} />

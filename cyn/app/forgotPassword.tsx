@@ -22,7 +22,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { useNotification } from "@/components/NotificationContext";
 
 export default function ForgotPasswordScreen() {
-  const logo = require("@/assets/images/logo2.png");
+  const logo = require("@/assets/images/adella-icon.png");
   const [loading, setLoading] = useState(false);
   const { showNotification } = useNotification();
 

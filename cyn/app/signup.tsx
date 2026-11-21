@@ -278,7 +278,7 @@ export default function SignupScreen() {
 
   const google = require("../assets/images/Google - Original.jpg");
   const apple = require("../assets/images/Apple - Original-2.jpg");
-  const logo = require("../assets/images/logo2.png");
+  const logo = require("../assets/images/adella-icon.png");
   const [locationLoading, setLocationLoading] = useState(false);
   const [locationError, setLocationError] = useState<string | null>(null);
 
@@ -972,7 +972,7 @@ export default function SignupScreen() {
                                 color={value ? colors.pink[500] : undefined}
                               />
                               <UIText variant="body" style={{ flexShrink: 1 }}>
-                                I agree to Cynderalla{" "}
+                                I agree to Adella{" "}
                                 <UIText variant="body" color={colors.pink[700]}>
                                   Terms of service
                                 </UIText>{" "}
