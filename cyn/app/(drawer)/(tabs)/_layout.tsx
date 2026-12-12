@@ -4,6 +4,7 @@ import { Ionicons } from "@expo/vector-icons";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { useAuth } from "@/components/AuthContext";
 import { colors, radius, shadow } from "@/constants/theme";
+import { useIsProductVendor } from "@/hooks/useIsProductVendor";
 
 const EXTRA_BOTTOM_PADDING = Platform.OS === "ios" ? 0 : 4;
 const IOS_INSET_TRIM = 16;
@@ -12,6 +13,11 @@ export default function TabLayout() {
   const { user } = useAuth();
   const isRider = user?.role === "rider";
   const isVendor = user?.role === "businessOwner";
+
+  // Business accounts without a service-provider profile sell products only.
+  // Listings, Payments and Chat here are provider screens, so they are hidden
+  // for those accounts (products and payouts live on the web dashboard).
+  const isProductVendor = useIsProductVendor();
   const rawInsets = useSafeAreaInsets();
   const insets = {
     ...rawInsets,
@@ -37,7 +43,8 @@ export default function TabLayout() {
     );
   };
 
-  const hiddenTab = { tabBarButton: () => null, headerShown: false } as any;
+  // href: null removes the tab entirely, so the remaining tabs spread evenly.
+  const hiddenTab = { href: null, headerShown: false } as any;
 
   return (
     <Tabs
@@ -78,28 +85,34 @@ export default function TabLayout() {
       />
       <Tabs.Screen
         name="category"
-        options={{
-          headerShown: false,
-          tabBarIcon: ({ color }) =>
-            isRider ? (
-              <Ionicons name="cube-outline" size={24} color={color} />
-            ) : isVendor ? (
-              <Ionicons name="calendar-outline" size={24} color={color} />
-            ) : (
-              <Ionicons name="grid-outline" size={24} color={color} />
-            ),
-          tabBarLabel: ({ focused }) => (
-            <TabBarLabel
-              focused={focused}
-              title={isRider ? "Available" : isVendor ? "Listings" : "Category"}
-            />
-          ),
-        }}
+        options={
+          isProductVendor
+            ? hiddenTab
+            : {
+                headerShown: false,
+                tabBarIcon: ({ color }) =>
+                  isRider ? (
+                    <Ionicons name="cube-outline" size={24} color={color} />
+                  ) : isVendor ? (
+                    <Ionicons name="calendar-outline" size={24} color={color} />
+                  ) : (
+                    <Ionicons name="grid-outline" size={24} color={color} />
+                  ),
+                tabBarLabel: ({ focused }) => (
+                  <TabBarLabel
+                    focused={focused}
+                    title={
+                      isRider ? "Available" : isVendor ? "Listings" : "Category"
+                    }
+                  />
+                ),
+              }
+        }
       />
       <Tabs.Screen
         name="services"
         options={
-          isRider
+          isRider || isProductVendor
             ? hiddenTab
             : {
                 headerShown: false,
@@ -121,13 +134,17 @@ export default function TabLayout() {
       <Tabs.Screen
         name="cart"
         options={
-          isRider
+          isRider || isProductVendor
             ? hiddenTab
             : {
                 headerShown: false,
                 tabBarIcon: ({ color }) =>
                   isVendor ? (
-                    <Ionicons name="chatbubble-outline" size={24} color={color} />
+                    <Ionicons
+                      name="chatbubble-outline"
+                      size={24}
+                      color={color}
+                    />
                   ) : (
                     <Ionicons name="cart-outline" size={24} color={color} />
                   ),

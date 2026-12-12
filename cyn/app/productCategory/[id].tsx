@@ -11,7 +11,7 @@ import {
   Button,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Link, useLocalSearchParams } from "expo-router";
+import { Link, router, useLocalSearchParams } from "expo-router";
 import ImageSlider from "@/components/imaageSlider";
 import { useCallback, useEffect, useState } from "react";
 import { getCategories, getProducts } from "@/services/api/request";
@@ -113,7 +113,9 @@ export default function Tab() {
     return <ProductGridSkeleton />;
   }
 
-  const data = products?.data?.slice(-6) ?? [];
+  // This is the category's "View All" page, so show every product.
+  const data = products?.data ?? [];
+  const categoryName: string = data[0]?.category?.name ?? "";
 
   return (
     <SafeAreaView
@@ -123,17 +125,22 @@ export default function Tab() {
         paddingTop: Platform.OS === "android" ? 10 : 0,
       }}
     >
-      <View className="flex flex-row justify-between items-center py-[8px] px-4">
-        <View className="flex flex-row justify-center items-center gap-2">
-          <Image source={logo} style={{ width: 28, height: 28 }} />
-          <Text
-            style={{ fontFamily: "Manrope_700Bold" }}
-            className="text-[18px] text-[#050404]"
-          >
-            Adella
-          </Text>
-        </View>
-        <Image source={profilepix} className="h-[40px] w-[40px]" />
+      <View className="flex flex-row items-center py-[8px] px-4 gap-[12px]">
+        <Pressable
+          onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+          hitSlop={10}
+          className="w-[40px] h-[40px] rounded-full bg-white items-center justify-center"
+        >
+          <Ionicons name="arrow-back" size={20} color="#101828" />
+        </Pressable>
+        <Text
+          style={{ fontFamily: "Manrope_700Bold" }}
+          className="text-[18px] text-[#050404] flex-1"
+          numberOfLines={1}
+        >
+          {categoryName || "Products"}
+        </Text>
+        <Image source={logo} style={{ width: 28, height: 28 }} />
       </View>
 
       <FlatList
@@ -150,6 +157,7 @@ export default function Tab() {
             image={item.coverImage}
             description={item.description}
             price={item.price}
+            averageRating={item.averageRating}
           />
         )}
         ListEmptyComponent={

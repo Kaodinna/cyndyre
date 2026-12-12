@@ -198,7 +198,13 @@ export default function AvailabilityScreen() {
 
   const addUnavailableDate = async (date: Date) => {
     if (!providerId) return;
-    const dateStr = date.toISOString().slice(0, 10);
+    // Use the provider's local calendar day; toISOString() is UTC and would
+    // block the previous day for picks made just after midnight.
+    const dateStr = [
+      date.getFullYear(),
+      String(date.getMonth() + 1).padStart(2, "0"),
+      String(date.getDate()).padStart(2, "0"),
+    ].join("-");
     if (unavailableDates.find((d) => d.date === dateStr)) return;
     try {
       const result = await createProviderAvailability({

@@ -10,6 +10,7 @@ import {
   Image,
   TouchableWithoutFeedback,
   Keyboard,
+  Alert,
 } from "react-native";
 import { useEffect, useMemo, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
@@ -19,7 +20,9 @@ import {
   cancelBooking,
   getBookingsForCustomer,
   rescheduleBooking,
+  servicePayment,
 } from "@/services/api/request";
+import * as WebBrowser from "expo-web-browser";
 import {
   AppModal,
   BookingsFilterSection,
@@ -31,6 +34,8 @@ import {
 } from "@/components/reusables";
 import { Category } from "@/types/type";
 import { UserBookings } from "@/components/flatListItems/items";
+import { apiErrorMessage } from "@/helpers/apiError";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 
 type FormData = {
   reason: string;
@@ -65,6 +70,9 @@ export default function Tab() {
     canceled: ["cancelled", "expired", "no_show"],
   };
   const [errors, setErrors] = useState<FormErrors>({});
+  // Booking whose payment page is being opened (declared with the other
+  // hooks: hooks must not come after the early loading return below).
+  const [payingId, setPayingId] = useState<string | null>(null);
   type FormErrors = Partial<Record<keyof FormData, string>>;
 
   const loadCustomerData = async () => {
@@ -83,6 +91,7 @@ export default function Tab() {
   };
 
   useEffect(() => {
+    setError(null);
     loadCustomerData();
   }, [tab]);
 
@@ -97,6 +106,29 @@ export default function Tab() {
     setOpenHistory(true);
     setModalType("reschedule");
     setSelectedBooking(booking);
+  };
+
+  // Lets a customer finish paying for a booking they left unpaid. The server
+  // works out the amount from the booking.
+  const handlePay = async (booking: any) => {
+    try {
+      setPayingId(booking._id);
+      const res = await servicePayment({
+        paymentProcessor: "paystack",
+        bookingId: booking._id,
+      });
+      const link = res?.data?.checkoutLink;
+      if (!link) throw new Error("No checkout link returned");
+      await WebBrowser.openBrowserAsync(link);
+      await loadCustomerData();
+    } catch (error: any) {
+      Alert.alert(
+        "Payment",
+        apiErrorMessage(error, "We couldn't start the payment. Please try again."),
+      );
+    } finally {
+      setPayingId(null);
+    }
   };
 
   const handleCancel = (booking: any) => {
@@ -170,7 +202,7 @@ export default function Tab() {
       }
     } catch (error: any) {
       console.error("Error submitting form:", error);
-      setApiError(error.message || "Something went wrong. Please try again.");
+      setApiError(apiErrorMessage(error, "Something went wrong. Please try again."));
     } finally {
       setLoading(false);
     }
@@ -206,7 +238,7 @@ export default function Tab() {
         setApiError(response.message || "Failed to reschedule booking.");
       }
     } catch (error: any) {
-      setApiError(error.message || "Something went wrong.");
+      setApiError(apiErrorMessage(error, "Something went wrong."));
     } finally {
       setLoading(false);
     }
@@ -256,18 +288,29 @@ export default function Tab() {
               status={item.status}
               appointmentDate={item.appointmentDate}
               businessName={item.providerId?.businessName}
-              image={item.providerId.images?.[0] ?? ""}
+              image={item.providerId?.images?.[0] ?? ""}
               serviceLocation={item.serviceLocation}
               onReschedulePress={() => handleReschedule(item)}
               onCancelPress={() => handleCancel(item)}
+              onPayPress={() => handlePay(item)}
+              paying={payingId === item._id}
             />
           )}
           ListFooterComponent={<View className="h-28" />}
           ListEmptyComponent={
             <View className="flex flex-col gap-[24px]">
+              {error ? (
+                <LoadErrorBanner
+                  onRetry={() => {
+                    setError(null);
+                    loadCustomerData();
+                  }}
+                />
+              ) : null}
               <Image
                 source={require("../assets/images/bx_calendar.png")}
-                className="w-[121px] h-[121px] self-center mt-20"
+                style={{ width: 96, height: 96, alignSelf: "center", marginTop: 48 }}
+                resizeMode="contain"
               />
               <View className="flex flex-col gap-[6px]">
                 <Text

@@ -24,6 +24,7 @@ import {
   getServiceCategories,
 } from "@/services/api/request";
 import { Category } from "@/types/type";
+import { apiErrorMessage } from "@/helpers/apiError";
 
 const CreateListing = () => {
   const [error, setError] = useState<string | null>(null);
@@ -77,7 +78,7 @@ const CreateListing = () => {
       }
     } catch (error: any) {
       console.error("Error submitting form:", error);
-      setApiError(error.message || "Something went wrong. Please try again.");
+      setApiError(apiErrorMessage(error, "Something went wrong. Please try again."));
     } finally {
       setLoading(false);
     }

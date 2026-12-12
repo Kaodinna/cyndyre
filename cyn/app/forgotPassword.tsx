@@ -22,7 +22,7 @@ import { colors, radius, spacing } from "@/constants/theme";
 import { useNotification } from "@/components/NotificationContext";
 
 export default function ForgotPasswordScreen() {
-  const logo = require("@/assets/images/adella-icon.png");
+  const logo = require("@/assets/images/adella-icon-black.png");
   const [loading, setLoading] = useState(false);
   const { showNotification } = useNotification();
 
@@ -83,7 +83,7 @@ export default function ForgotPasswordScreen() {
             </Pressable>
           </Link>
           <View style={{ alignItems: "center", marginTop: spacing.sm }}>
-            <Image source={logo} style={{ height: 40, resizeMode: "contain" }} />
+            <Image source={logo} style={{ width: 44, height: 40, resizeMode: "contain" }} />
           </View>
         </View>
 

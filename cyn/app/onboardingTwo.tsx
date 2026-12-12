@@ -47,8 +47,8 @@ export default function onboardingTwoScreen() {
           <View style={{ gap: spacing.md, alignItems: "center" }}>
             <Text variant="pageTitleSm">Make Payment</Text>
             <Text variant="body" color={colors.text.secondary} style={{ textAlign: "center" }}>
-              You can make payment for your order conveniently, secured and
-              safe. Our payment process is swift and easy
+              Pay for orders and bookings quickly and securely with Paystack.
+              Checkout takes just a few taps.
             </Text>
           </View>
         </View>

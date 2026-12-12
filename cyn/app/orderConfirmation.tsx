@@ -22,8 +22,13 @@ import {
 import * as WebBrowser from "expo-web-browser";
 import { RootState } from "@/components/store/store";
 import { formatNumberToThousands } from "@/components/reusables";
-import { addProductOrder, getShippingAddress } from "@/services/api/request";
-import { router } from "expo-router";
+import {
+  addProductOrder,
+  DEFAULT_DELIVERY_FEE,
+  getDeliveryFee,
+  getShippingAddress,
+} from "@/services/api/request";
+import { router, useFocusEffect } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
 import { Button } from "@/components/ui/Button";
 import { colors } from "@/constants/theme";
@@ -41,40 +46,53 @@ type CartItemProps = {
 
 function CartItemRow({ id, title, image, description, price, qty, onIncrease, onDecrease }: CartItemProps) {
   return (
-    <View className="flex flex-row items-center mt-4 justify-between">
-      <View className="rounded-[12px] flex flex-row p-2">
-        <Image
-          source={typeof image === "string" ? { uri: image } : image}
-          className="w-[35%] h-[112px] border-[1px] border-[#E6E6E6] rounded-[12px] mr-2"
-        />
-        <View className="flex flex-col w-[63%]">
-          <Text className="text-[13px] text-[#373636] mb-[12px]" style={{ fontFamily: "Manrope_400Regular" }}>
+    <View className="flex flex-row mt-3 bg-white rounded-[12px] p-[10px] gap-[12px]">
+      <Image
+        source={typeof image === "string" ? { uri: image } : image}
+        className="w-[88px] h-[96px] rounded-[8px] bg-[#F5F5F5]"
+      />
+      <View className="flex-1 justify-between">
+        <View className="gap-[4px]">
+          <Text
+            className="text-[15px] text-[#101828]"
+            style={{ fontFamily: "Manrope_600SemiBold" }}
+            numberOfLines={2}
+          >
             {title}
           </Text>
-          <Text className="text-[12px] text-[#050404]" style={{ fontFamily: "Manrope_600SemiBold" }}>
+          <Text
+            className="text-[12px] text-[#667085]"
+            style={{ fontFamily: "Manrope_400Regular", lineHeight: 17 }}
+            numberOfLines={2}
+          >
             {description}
           </Text>
-          <View className="mt-10 flex flex-row justify-between">
-            <Text className="text-[#050404] text-[18px]" style={{ fontFamily: "Manrope_700Bold" }}>
-              ₦{formatNumberToThousands(price)}
+        </View>
+        <View className="flex flex-row items-center justify-between mt-[8px]">
+          <Text className="text-[#050404] text-[16px]" style={{ fontFamily: "Manrope_700Bold" }}>
+            ₦{formatNumberToThousands(price)}
+          </Text>
+          <View className="flex-row items-center gap-[8px]">
+            <Pressable
+              onPress={onDecrease}
+              hitSlop={6}
+              className="w-[28px] h-[28px] border-[#FF9ED9] border-[1px] rounded-full justify-center items-center"
+            >
+              <Ionicons name="remove" size={16} color="#F6339A" />
+            </Pressable>
+            <Text
+              className="text-[14px] text-[#050404] min-w-[18px] text-center"
+              style={{ fontFamily: "Manrope_600SemiBold" }}
+            >
+              {qty}
             </Text>
-            <View className="flex-row flex items-center justify-between">
-              <Pressable
-                onPress={onDecrease}
-                className="w-[24px] h-[24px] border-[#FF9ED9] border-[1px] rounded-full justify-center items-center"
-              >
-                <Text className="text-[16px] text-[#FF9ED9]" style={{ fontFamily: "Manrope_600SemiBold" }}>-</Text>
-              </Pressable>
-              <View className="w-[24px] h-[24px] bg-[#FFF1F9] mx-2 flex justify-center items-center rounded-[5px]">
-                <Text className="text-[12px] text-[#050404]" style={{ fontFamily: "Manrope_600SemiBold" }}>{qty}</Text>
-              </View>
-              <Pressable
-                onPress={onIncrease}
-                className="w-[24px] h-[24px] border-[#FF9ED9] border-[1px] rounded-full justify-center items-center"
-              >
-                <Text className="text-[16px] text-[#FF9ED9]" style={{ fontFamily: "Manrope_600SemiBold" }}>+</Text>
-              </Pressable>
-            </View>
+            <Pressable
+              onPress={onIncrease}
+              hitSlop={6}
+              className="w-[28px] h-[28px] bg-[#FF6EC7] rounded-full justify-center items-center"
+            >
+              <Ionicons name="add" size={16} color="#FFFFFF" />
+            </Pressable>
           </View>
         </View>
       </View>
@@ -110,6 +128,11 @@ export default function OrderConfirmation() {
     [addresses, selectedAddressId],
   );
 
+  const [deliveryFee, setDeliveryFee] = useState(DEFAULT_DELIVERY_FEE);
+  useEffect(() => {
+    getDeliveryFee().then(setDeliveryFee);
+  }, []);
+
   const fetchAddresses = useCallback(async () => {
     if (!user?.id) return;
     try {
@@ -127,7 +150,13 @@ export default function OrderConfirmation() {
     }
   }, [user?.id]);
 
-  useEffect(() => { fetchAddresses(); }, [fetchAddresses]);
+  // Refetch whenever the screen regains focus, so an address added on the
+  // shipping-address screen shows up on return.
+  useFocusEffect(
+    useCallback(() => {
+      fetchAddresses();
+    }, [fetchAddresses]),
+  );
 
   const handlePayNow = async () => {
     if (!checkout) return;
@@ -157,7 +186,8 @@ export default function OrderConfirmation() {
       .join(", ");
 
     const cart = itemsToOrder.map((item) => ({ product: item.id, count: item.quantity }));
-    const payload = { cart, deliveryAddress: deliveryAddressStr, deliveryCost: 500 };
+    // The server adds the delivery fee itself.
+    const payload = { cart, deliveryAddress: deliveryAddressStr };
 
     try {
       setLoading(true);
@@ -287,11 +317,19 @@ export default function OrderConfirmation() {
               />
             </View>
 
+            {/* Delivery */}
+            <View className="flex flex-row items-center justify-between">
+              <Text className="text-[15px] text-[#585757]" style={{ fontFamily: "Manrope_500Medium" }}>Delivery</Text>
+              <Text className="text-[15px] text-[#585757]" style={{ fontFamily: "Manrope_500Medium" }}>
+                ₦ {formatNumberToThousands(deliveryFee)}
+              </Text>
+            </View>
+
             {/* Total */}
             <View className="flex flex-row items-center justify-between">
               <Text className="text-[18px] text-[#050404] text-center" style={{ fontFamily: "Manrope_800ExtraBold" }}>Total</Text>
               <Text className="text-[18px] text-[#050404] text-center" style={{ fontFamily: "Manrope_700Bold" }}>
-                ₦ {formatNumberToThousands(totalSelectedCost)}
+                ₦ {formatNumberToThousands(totalSelectedCost + deliveryFee)}
               </Text>
             </View>
           </View>

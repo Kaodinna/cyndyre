@@ -47,8 +47,8 @@ export default function onboardingThreeScreen() {
           <View style={{ gap: spacing.md, alignItems: "center" }}>
             <Text variant="pageTitleSm">We Deliver</Text>
             <Text variant="body" color={colors.text.secondary} style={{ textAlign: "center" }}>
-              Once your order has been completed and payment has been fully
-              made, we take charge and deliver at your doorstep
+              Once your order is paid, our riders pick it up and bring it
+              straight to your door.
             </Text>
           </View>
         </View>

@@ -16,9 +16,9 @@ import { getRiderOrders, updateRiderOrderStatus } from "@/services/api/request";
 import { EmptyList } from "@/components/reusables";
 import * as Location from "expo-location";
 import { updateRiderLocation } from "@/services/api/request";
+import { naira, statusLabel } from "@/helpers/format";
 
 const STATUS_FILTERS = [
-  { key: "pending", label: "Pending" },
   { key: "shipped", label: "In Transit" },
   { key: "delivered", label: "Delivered" },
 ];
@@ -37,7 +37,8 @@ const STATUS_COLOR: Record<string, string> = {
 
 export default function RiderDeliveriesScreen() {
   const { user } = useAuth();
-  const [filter, setFilter] = useState("pending");
+  // Claimed orders start in transit; riders never hold pending orders.
+  const [filter, setFilter] = useState("shipped");
   const [orders, setOrders] = useState<any[]>([]);
   const [loading, setLoading] = useState(true);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
@@ -104,7 +105,7 @@ export default function RiderDeliveriesScreen() {
         <View className="flex flex-row items-center justify-between px-4 pt-4 pb-2">
           <View>
             <Text className="text-[13px] text-[#050404]" style={{ fontFamily: "Manrope_700Bold" }}>
-              Order #{item.orderId}
+              Order {item.orderId}
             </Text>
             <Text className="text-[11px] text-[#585757] mt-[2px]" style={{ fontFamily: "Manrope_400Regular" }}>
               {item.cart?.length ?? 0} item{(item.cart?.length ?? 0) !== 1 ? "s" : ""}
@@ -112,7 +113,7 @@ export default function RiderDeliveriesScreen() {
           </View>
           <View className="px-3 py-1 rounded-full" style={{ backgroundColor: statusColor + "20" }}>
             <Text className="text-[11px] capitalize" style={{ color: statusColor, fontFamily: "Manrope_600SemiBold" }}>
-              {item.status}
+              {statusLabel(item.status)}
             </Text>
           </View>
         </View>
@@ -155,7 +156,7 @@ export default function RiderDeliveriesScreen() {
         {/* Amount */}
         <View className="flex flex-row items-center justify-between px-4 py-3 border-t border-[#F3F3F3]">
           <Text className="text-[13px] text-[#374151]" style={{ fontFamily: "Manrope_400Regular" }}>
-            Total: <Text style={{ fontFamily: "Manrope_700Bold" }}>₦{item.totalAmount?.toLocaleString()}</Text>
+            Total: <Text style={{ fontFamily: "Manrope_700Bold" }}>{naira(item.totalAmount)}</Text>
           </Text>
 
           {next && (

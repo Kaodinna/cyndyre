@@ -20,7 +20,10 @@ import {
   getServicesByServiceProviderId,
   getAvailableOrders,
   claimOrder,
+  deleteServiceListing,
+  setServiceListingActive,
 } from "@/services/api/request";
+import { apiErrorMessage } from "@/helpers/apiError";
 import { Alert } from "react-native";
 import {
   Booking,
@@ -34,6 +37,7 @@ import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { DrawerActions, ParamListBase } from "@react-navigation/native";
 import { colors, radius, spacing } from "@/constants/theme";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { naira } from "@/helpers/format";
 
 type SectionType = {
   id: string;
@@ -121,6 +125,7 @@ export default function Tab() {
   const [openHistory, setOpenHistory] = useState(false);
 
   const [error, setError] = useState<string | null>(null);
+  const [listingBusyId, setListingBusyId] = useState<string | null>(null);
   const { user, isAuthenticated, logout } = useAuth();
 
   const [state, setState] = useState<"active" | "inactive" | "drafts">(
@@ -262,6 +267,45 @@ export default function Tab() {
       setError(err?.message);
     }
   };
+  const toggleListing = async (item: any) => {
+    const listingId = item._id ?? item.id;
+    try {
+      setListingBusyId(listingId);
+      await setServiceListingActive(listingId, !item.isActive);
+      await fetchVendorServices();
+    } catch (e) {
+      Alert.alert("Couldn't update listing", apiErrorMessage(e, "Please try again."));
+    } finally {
+      setListingBusyId(null);
+    }
+  };
+
+  const confirmDeleteListing = (item: any) => {
+    const listingId = item._id ?? item.id;
+    Alert.alert(
+      "Delete listing?",
+      `"${item.name}" will be removed and customers won't be able to book it.`,
+      [
+        { text: "Cancel", style: "cancel" },
+        {
+          text: "Delete",
+          style: "destructive",
+          onPress: async () => {
+            try {
+              setListingBusyId(listingId);
+              await deleteServiceListing(listingId);
+              await fetchVendorServices();
+            } catch (e) {
+              Alert.alert("Couldn't delete listing", apiErrorMessage(e, "Please try again."));
+            } finally {
+              setListingBusyId(null);
+            }
+          },
+        },
+      ],
+    );
+  };
+
   const onRefresh = async () => {
     setRefreshing(true); // show the pull-to-refresh spinner
     await fetchVendorServices();
@@ -301,17 +345,20 @@ export default function Tab() {
   };
 
   const renderSectionHeader = ({ section }: { section: SectionType }) => (
-    <View className="bg-[#F7F7F7] py-2 px-4 flex flex-row justify-between border-b border-[#FFE7FE]">
+    <View className="bg-[#FFF8FB] py-[10px] px-4 flex flex-row justify-between items-center">
       <Text
-        className="text-[10px] font-[700] text-[#050404]"
-        style={{ fontFamily: "Manrope" }}
+        className="text-[14px] text-[#101828]"
+        style={{ fontFamily: "Manrope_700Bold" }}
       >
         {section.name}
       </Text>
-      <Pressable onPress={() => router.push(`/productCategory/${section.id}`)}>
+      <Pressable
+        hitSlop={8}
+        onPress={() => router.push(`/productCategory/${section.id}`)}
+      >
         <Text
-          className="text-[10px] text-[#D22C2C]"
-          style={{ fontFamily: "Manrope" }}
+          className="text-[12px] text-[#E60076]"
+          style={{ fontFamily: "Manrope_600SemiBold" }}
         >
           View All
         </Text>
@@ -413,7 +460,7 @@ export default function Tab() {
                   ) : null}
                   <View className="flex flex-row items-center justify-between px-4 py-3 border-t border-[#F3F3F3]">
                     <Text className="text-[13px] text-[#374151]" style={{ fontFamily: "Manrope_400Regular" }}>
-                      Total: <Text style={{ fontFamily: "Manrope_700Bold" }}>₦{item.totalAmount?.toLocaleString()}</Text>
+                      Total: <Text style={{ fontFamily: "Manrope_700Bold" }}>{naira(item.totalAmount)}</Text>
                     </Text>
                     <Pressable
                       onPress={() => handleClaim(item.id ?? item._id)}
@@ -573,7 +620,10 @@ export default function Tab() {
                 price={item.basePrice}
                 status={item.isActive}
                 duration={item.durationMinutes}
-                category={item.categoryId.name}
+                category={item.categoryId?.name}
+                busy={listingBusyId === (item._id ?? item.id)}
+                onToggleActive={() => toggleListing(item)}
+                onDelete={() => confirmDeleteListing(item)}
               />
             )}
             ListFooterComponent={

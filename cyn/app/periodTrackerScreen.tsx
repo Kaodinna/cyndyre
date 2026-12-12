@@ -68,18 +68,22 @@ function buildMarkedDates(savedDate: string | null, periodLength: number, cycleL
 
   // Mark ovulation day (purple)
   const ovulationDay = addDays(cycleStart, cycleLength - 14);
+  // The calendar uses markingType="period", which ignores `selected`; a
+  // one-day period mark is what actually colours the day.
   marks[ovulationDay] = {
-    selected: true,
-    selectedColor: "#8B5CF6",
-    marked: true,
+    startingDay: true,
+    endingDay: true,
+    color: "#8B5CF6",
+    textColor: "#fff",
   };
 
   // Mark predicted next period start (lighter pink)
   const nextPeriod = addDays(cycleStart, cycleLength);
   marks[nextPeriod] = {
-    selected: true,
-    selectedColor: "#FBBF24",
-    marked: true,
+    startingDay: true,
+    endingDay: true,
+    color: "#FBBF24",
+    textColor: "#fff",
   };
 
   return marks;
@@ -177,14 +181,10 @@ export default function PeriodTrackerScreen() {
     <SafeAreaView style={styles.safe}>
       <ScrollView contentContainerStyle={styles.container}>
         {/* Header */}
-        <View style={styles.topBar}>
-          <View style={styles.avatar} />
-          <View style={styles.topTextWrap}>
-            <Text style={styles.greeting}>Hi, {user?.fullName ?? "there"}</Text>
-          </View>
-          <Text style={styles.title}>Period Tracker</Text>
-          <View style={{ width: 32 }} />
-        </View>
+        {/* The stack header already shows "Period Tracker". */}
+        <Text style={styles.greeting}>
+          Hi, {user?.fullName?.split(" ")[0] ?? "there"} 👋
+        </Text>
 
         <Text style={styles.helper}>
           Tap the calendar to set or update your last period start date.
@@ -329,7 +329,7 @@ export default function PeriodTrackerScreen() {
         <View style={styles.reminderInfo}>
           <Ionicons name="notifications-outline" size={16} color="#8B5CF6" />
           <Text style={styles.reminderText}>
-            You'll get email & in-app reminders 3 days and 1 day before your period and ovulation.
+            You&apos;ll get email & in-app reminders 3 days and 1 day before your period and ovulation.
           </Text>
         </View>
 
@@ -442,7 +442,7 @@ const styles = StyleSheet.create({
   },
   avatar: { width: 32, height: 32, borderRadius: 16, backgroundColor: "#E5E7EB" },
   topTextWrap: { marginLeft: 10, flex: 1 },
-  greeting: { color: MUTED, fontSize: 12 },
+  greeting: { color: TEXT, fontSize: 18, fontFamily: "Manrope_700Bold", marginBottom: 6 },
   title: {
     position: "absolute",
     left: 0,

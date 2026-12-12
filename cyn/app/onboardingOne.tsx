@@ -38,9 +38,9 @@ export default function Index() {
           <View style={{ gap: spacing.md, alignItems: "center" }}>
             <Text variant="pageTitleSm">Choose Products</Text>
             <Text variant="body" color={colors.text.secondary} style={{ textAlign: "center" }}>
-              Our product ranges from women to kids clothing and drifts, simply
-              check through our collection, make your choice and maybe add to
-              your cart
+              Discover hair, skincare, makeup and more from trusted vendors.
+              Browse the collection, pick your favourites and add them to your
+              cart.
             </Text>
           </View>
         </View>

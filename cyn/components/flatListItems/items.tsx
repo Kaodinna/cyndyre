@@ -16,6 +16,15 @@ import {
 } from "../reusables";
 import { memo, useState } from "react";
 import { addCommasToNumber } from "@/helpers/functions";
+import { naira, statusLabel } from "@/helpers/format";
+// Bookings store "walkin" / "home"; show them as words.
+const serviceLocationLabel = (location?: string) => {
+  const key = String(location ?? "").toLowerCase();
+  if (key === "walkin" || key === "walk-in" || key === "studio") return "Walk-in studio";
+  if (key === "home") return "Home service";
+  return location ?? "";
+};
+
 export const ServiceDetails = ({
   title,
   image,
@@ -198,25 +207,23 @@ export const Service = ({
             {businessAddress}
           </Text>
         </View>
-        <View className="flex flex-row gap-[8px] items-center flex-wrap">
-          <Ionicons name="time-outline" size={16} color="#4A5565" />
-          <Text
-            className="text-[14px] text-[#4A5565]"
-            style={{ fontFamily: "Manrope_400Regular" }}
-          >
-            {summarizeBusinessHours(businessHours)}
-          </Text>
-        </View>
-        <View>
-          <View className="bg-[#F3F4F6] flex items-center h-[24px] justify-center rounded-[41768300px] self-start px-[12px]">
+        {summarizeBusinessHours(businessHours).length > 0 && (
+          <View className="flex flex-row gap-[8px] items-start">
+            <Ionicons
+              name="time-outline"
+              size={16}
+              color="#4A5565"
+              style={{ marginTop: 2 }}
+            />
             <Text
-              className="text-[12px] text-[#364153]"
-              style={{ fontFamily: "Manrope_400Regular" }}
+              className="text-[13px] text-[#4A5565] flex-1"
+              style={{ fontFamily: "Manrope_400Regular", lineHeight: 19 }}
+              numberOfLines={2}
             >
-              Color
+              {summarizeBusinessHours(businessHours).join("  ·  ")}
             </Text>
           </View>
-        </View>
+        )}
         <View className="flex flex-row border-t-[1px] border-[#00000019] py-2 items-center  justify-between">
           <View className="flex flex-row gap-[12px]  ">
             <Text
@@ -259,11 +266,15 @@ export const UserBookings = ({
   status,
   onReschedulePress,
   onCancelPress,
+  onPayPress,
+  paying,
 }: {
   businessName: string;
   cost: number;
   onReschedulePress?: () => void;
   onCancelPress?: () => void;
+  onPayPress?: () => void;
+  paying?: boolean;
   image: string;
   appointmentTime: string;
   appointmentDate: string;
@@ -285,7 +296,7 @@ export const UserBookings = ({
           className="text-white text-[12px] font-bold"
           style={{ fontFamily: "Manrope_700Bold" }}
         >
-          {status?.toUpperCase()} {/* Example: "CONFIRMED", "CANCELLED" */}
+          {statusLabel(status)}
         </Text>
       </View>
     </View>
@@ -323,7 +334,7 @@ export const UserBookings = ({
             className="text-[14px] text-[#4A5565]"
             style={{ fontFamily: "Manrope_400Regular" }}
           >
-            {serviceLocation}
+            {serviceLocationLabel(serviceLocation)}
           </Text>
         </View>
       </View>
@@ -332,8 +343,23 @@ export const UserBookings = ({
           className="text-[20px] text-[#E60076] text-right"
           style={{ fontFamily: "Manrope_700Bold" }}
         >
-          ${formatNumberToThousands(cost)}
+          ₦{formatNumberToThousands(cost)}
         </Text>
+        {status === "payment_pending" && onPayPress && (
+          <Pressable
+            onPress={onPayPress}
+            disabled={paying}
+            className="bg-[#F6339A] rounded-[8px] h-[40px] items-center justify-center"
+            style={{ opacity: paying ? 0.6 : 1 }}
+          >
+            <Text
+              className="text-[14px] text-white"
+              style={{ fontFamily: "Manrope_600SemiBold" }}
+            >
+              {paying ? "Opening payment…" : "Pay now"}
+            </Text>
+          </Pressable>
+        )}
         {["pending", "confirmed", "payment_pending"].includes(status) && (
           <View className="flex-row items-center">
             <Pressable
@@ -423,7 +449,7 @@ export const Booking = ({
             className="text-[12px] text-[#E60076]"
             style={{ fontFamily: "Manrope_400Regular" }}
           >
-            {status}
+            {statusLabel(status)}
           </Text>
         </View>
       </View>
@@ -445,7 +471,7 @@ export const Booking = ({
           className="text-[14px] text-[#4A5565]"
           style={{ fontFamily: "Manrope_400Regular" }}
         >
-          {serviceLocation}
+          {serviceLocationLabel(serviceLocation)}
         </Text>
       </View>
       <View className="flex flex-row gap-[8px] items-center flex-wrap">
@@ -512,11 +538,26 @@ export const UpcomingBooking = ({
   >
     <View className="flex flex-row w-full justify-between items-center gap-[12px]">
       <View className="flex flex-row gap-[12px] items-center w-full ">
-        <Image
-          // source={require("../../assets/images/Sales consulting-pana 1.png")}
-          source={typeof image === "string" ? { uri: image } : image}
-          className=" h-[48px] w-[48px]  rounded-[14px]"
-        />
+        {image ? (
+          <Image
+            source={typeof image === "string" ? { uri: image } : image}
+            className=" h-[48px] w-[48px]  rounded-[14px]"
+          />
+        ) : (
+          <View className="h-[48px] w-[48px] rounded-[14px] bg-[#FCE7F3] items-center justify-center">
+            <Text
+              className="text-[16px] text-[#E60076]"
+              style={{ fontFamily: "Manrope_700Bold" }}
+            >
+              {String(providerId ?? "?")
+                .split(" ")
+                .map((w) => w[0])
+                .join("")
+                .slice(0, 2)
+                .toUpperCase()}
+            </Text>
+          </View>
+        )}
         <View className="flex-1 flex flex-col gap-[6px] ">
           <Text
             className="text-[16px]  text-[#101828]"
@@ -529,7 +570,7 @@ export const UpcomingBooking = ({
               className="text-[14px]  text-[#6A7282]"
               style={{ fontFamily: "Manrope_400Regular" }}
             >
-              {price}
+              {naira(price)}
             </Text>
             <Text
               className="text-[14px]  text-[#6A7282] text-right"
@@ -562,7 +603,7 @@ export const UpcomingBooking = ({
             className="text-[12px] text-[#E60076]"
             style={{ fontFamily: "Manrope_400Regular" }}
           >
-            {status}
+            {statusLabel(status)}
           </Text>
         </View>
       </View>
@@ -578,6 +619,9 @@ export const ServiceListing = ({
   duration,
   rating,
   status,
+  onDelete,
+  onToggleActive,
+  busy,
 }: {
   bookings: number;
   image: string;
@@ -585,8 +629,11 @@ export const ServiceListing = ({
   price: number;
   category: string;
   duration: number;
-  rating: number;
+  rating?: number;
   status: boolean;
+  onDelete?: () => void;
+  onToggleActive?: () => void;
+  busy?: boolean;
 }) => {
   const [menuOpen, setMenuOpen] = useState(false);
   return (
@@ -635,18 +682,7 @@ export const ServiceListing = ({
             <Pressable
               onPress={() => {
                 setMenuOpen(false);
-                // EDIT action
-              }}
-              className="flex-row items-center gap-[8px] px-[12px] py-[12px]"
-            >
-              <Ionicons name="create-outline" size={16} color="#101828" />
-              <Text>Edit</Text>
-            </Pressable>
-
-            <Pressable
-              onPress={() => {
-                setMenuOpen(false);
-                // DELETE action
+                onDelete?.();
               }}
               className="flex-row items-center gap-[8px] px-[12px] py-[12px]"
             >
@@ -716,24 +752,31 @@ export const ServiceListing = ({
                 className="text-[14px] text-[#6A7282]"
                 style={{ fontFamily: "Manrope_400Regular" }}
               >
-                Rating:
+                Rating:{" "}
               </Text>
               <Text
                 className="text-[14px] text-[#101828]"
                 style={{ fontFamily: "Manrope_400Regular" }}
               >
-                {rating}⭐
+                {rating ? `${Number(rating).toFixed(1)} ★` : "No ratings yet"}
               </Text>
             </View>
           </View>
         </View>
         <View className="flex flex-row items-center gap-[8px] justify-between">
-          <Pressable className=" w-[100%] rounded-[10px] h-[40px] px-[8px] flex items-center justify-center border-[#D1D5DC] border-[1px]">
+          <Pressable
+            onPress={onToggleActive}
+            disabled={busy}
+            style={{ opacity: busy ? 0.6 : 1 }}
+            className={`w-[100%] rounded-[10px] h-[40px] px-[8px] flex items-center justify-center border-[1px] ${
+              status ? "border-[#D1D5DC]" : "border-[#F6339A] bg-[#FFF1F9]"
+            }`}
+          >
             <Text
-              className="text-[14px] text-[#364153]"
-              style={{ fontFamily: "Manrope_400Regular" }}
+              className={`text-[14px] ${status ? "text-[#364153]" : "text-[#E60076]"}`}
+              style={{ fontFamily: "Manrope_600SemiBold" }}
             >
-              Deactivate
+              {busy ? "Updating…" : status ? "Deactivate" : "Activate"}
             </Text>
           </Pressable>
         </View>
@@ -814,7 +857,7 @@ export const Payments = ({
             </Text>
             <View className="bg-[#FCE7F3] rounded-full h-[24px] px-[8px] flex flex-row items-center justify-center gap-[4px]">
               <Ionicons name="time-outline" size={16} color="black" />
-              <Text className="text-[12px] text-[#6A7282]">{status}</Text>
+              <Text className="text-[12px] text-[#6A7282]">{statusLabel(status)}</Text>
             </View>
           </View>
         </View>
@@ -980,7 +1023,7 @@ export const Listing = ({
       <Image
         source={typeof image === "string" ? { uri: image } : image}
         className="w-full h-[110px] rounded-[8px] bg-[#F5F5F5]"
-        contentFit="cover"
+        resizeMode="cover"
       />
       <View className="flex gap-[4px] mt-1">
         <Text
@@ -1109,6 +1152,7 @@ export const ProductItem = memo(function ProductItem({
         image: { uri: item.coverImage },
         description: item.description,
         price: item.price,
+        averageRating: item.averageRating,
       }}
     />
   );
@@ -1189,6 +1233,38 @@ export const OrderThumbnail = ({
           style={{ width: "100%", height: "100%" }}
           resizeMode="cover"
         />
+      </View>
+    );
+  }
+
+  // Two or three images: fill the tile instead of leaving empty quarters.
+  if (count === 2 || count === 3) {
+    const cell = (uri: string, h: any) => (
+      <Image
+        key={uri + h}
+        source={{ uri }}
+        style={{ width: "100%", height: h }}
+        resizeMode="cover"
+      />
+    );
+    return (
+      <View
+        style={{
+          width: "100%",
+          height: size,
+          borderRadius,
+          overflow: "hidden",
+          flexDirection: "row",
+          gap: 2,
+          backgroundColor: "#F3F3F3",
+        }}
+      >
+        <View style={{ flex: 1 }}>{cell(safe[0], "100%")}</View>
+        <View style={{ flex: 1, gap: 2 }}>
+          {count === 2
+            ? cell(safe[1], "100%")
+            : [cell(safe[1], "50%"), cell(safe[2], "50%")]}
+        </View>
       </View>
     );
   }
@@ -1303,7 +1379,7 @@ export const OrderItem = ({
               className="text-[10px] text-[#585757]"
               style={{ fontFamily: "Manrope_400Regular" }}
             >
-              {status}
+              {statusLabel(status)}
             </Text>
           </View>
         </View>

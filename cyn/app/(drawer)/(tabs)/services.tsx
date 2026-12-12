@@ -8,8 +8,9 @@ import {
   ActivityIndicator,
   ScrollView,
   StyleSheet,
+  Alert,
 } from "react-native";
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useState } from "react";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from "@expo/vector-icons";
 import * as Location from "expo-location";
@@ -45,6 +46,7 @@ import { DrawerNavigationProp } from "@react-navigation/drawer";
 import { DrawerActions, ParamListBase } from "@react-navigation/native";
 import { colors, radius, spacing } from "@/constants/theme";
 import { Skeleton } from "@/components/ui/Skeleton";
+import { naira, statusLabel } from "@/helpers/format";
 
 type Filters = {
   homeService: boolean;
@@ -167,7 +169,7 @@ export default function Tab() {
       }
     })();
   }, []);
-  useEffect(() => {
+  const loadData = useCallback(async () => {
     const loadCustomerData = async () => {
       try {
         setLoading(true);
@@ -213,29 +215,22 @@ export default function Tab() {
       }
     };
     if (!user || user?.role === "customer") {
-      loadCustomerData();
-    } else {
-      loadVendorData();
+      await loadCustomerData();
+    } else if (user.role === "businessOwner") {
+      await loadVendorData();
     }
-  }, []);
-  const fetchVendorServices = async () => {
-    try {
-      const provider = await getServiceProvider();
-      if (!provider?.id) {
-        throw new Error("Service provider ID not found");
-      }
-      const response = await getServiceProviders();
-      setServicProviders(response);
-      console.log("Fetched services:", response);
-    } catch (err: any) {
-      console.error("Error fetching services:", err);
-      setError(err?.message);
-    }
-  };
+  }, [user]);
+
+  useEffect(() => {
+    loadData();
+  }, [loadData]);
+
+  // Pull-to-refresh reloads whatever this view shows (for providers: wallet,
+  // payments, stats and bank accounts).
   const onRefresh = async () => {
-    setRefreshing(true); // show the pull-to-refresh spinner
-    await fetchVendorServices();
-    setRefreshing(false); // hide spinner
+    setRefreshing(true);
+    await loadData();
+    setRefreshing(false);
   };
 
   const openDrawer = () => {
@@ -416,7 +411,7 @@ export default function Tab() {
                     icon={
                       <Ionicons name="cash-outline" size={16} color="#101828" />
                     }
-                    value={`₦${stats.pendingRevenue || 0}`}
+                    value={naira(stats.pendingRevenue)}
                     label="Pending"
                   />
                 </View>
@@ -424,7 +419,7 @@ export default function Tab() {
                 <View className="w-[48%] mb-4">
                   <StatCardThree
                     icon={<Ionicons name="calendar-outline" size={16} color="#101828" />}
-                    value={stats.totalRevenue ? `₦${stats.totalRevenue}` : "₦0"}
+                    value={naira(stats.totalRevenue)}
                     label="Total Earnings"
                   />
                 </View>
@@ -624,8 +619,13 @@ export default function Tab() {
             await createWithdrawalRequest(amount);
             setWalletBalance((prev) => Math.max(0, prev - amount));
             setOpenWithdraw(false);
-          } catch {
-            // modal stays open on error
+          } catch (err: any) {
+            // The modal stays open so the provider can correct the amount.
+            Alert.alert(
+              "Withdrawal failed",
+              err?.response?.data?.message ??
+                "We couldn't submit your withdrawal. Please try again.",
+            );
           } finally {
             setWithdrawing(false);
           }

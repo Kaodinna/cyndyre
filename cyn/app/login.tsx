@@ -184,7 +184,7 @@ export default function LoginScreen() {
 
   const google = require("../assets/images/Google - Original.jpg");
   const apple = require("../assets/images/Apple - Original-2.jpg");
-  const logo = require("../assets/images/adella-icon.png");
+  const logo = require("../assets/images/adella-icon-black.png");
   if (loading)
     return (
       <View style={styles.loaderContainer}>
@@ -203,7 +203,7 @@ export default function LoginScreen() {
             <Ionicons name="arrow-back-outline" size={22} color={colors.text.primary} />
           </Pressable>
           <View style={{ alignItems: "center", marginTop: 0 }}>
-            <Image source={logo} style={{ height: 40, resizeMode: "contain" }} />
+            <Image source={logo} style={{ width: 44, height: 40, resizeMode: "contain" }} />
           </View>
         </View>
 
@@ -214,7 +214,7 @@ export default function LoginScreen() {
 
               <View className="flex flex-row items-center">
                 <Text variant="body" color={colors.text.secondary}>
-                  Already have an account?
+                  Don&apos;t have an account?
                 </Text>
 
                 <Pressable onPress={() => router.push("/signup")}>
@@ -311,9 +311,9 @@ export default function LoginScreen() {
                 </View>
 
                 <Link href={"/forgotPassword"} asChild>
-                  <Pressable>
-                    <Text variant="body" color={colors.text.primary}>
-                      Forgot Password
+                  <Pressable hitSlop={8} style={{ alignSelf: "flex-end" }}>
+                    <Text variant="bodyMedium" color={colors.pink[700]}>
+                      Forgot password?
                     </Text>
                   </Pressable>
                 </Link>

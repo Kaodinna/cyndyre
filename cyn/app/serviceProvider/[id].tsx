@@ -1,3 +1,4 @@
+import { SafeAreaView } from "react-native-safe-area-context";
 import {
   View,
   Text,
@@ -49,6 +50,8 @@ import * as WebBrowser from "expo-web-browser";
 import { colors, radius, spacing } from "@/constants/theme";
 import { Skeleton } from "@/components/ui/Skeleton";
 import { Button } from "@/components/ui/Button";
+import { apiErrorMessage } from "@/helpers/apiError";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 
 function ServiceProviderSkeleton() {
   return (
@@ -98,6 +101,23 @@ interface AppointmentFormData {
   isHomeService: boolean;
 }
 
+// Whether the provider's business hours say they're open right now; null when
+// they haven't set hours (then no badge is shown rather than a guess).
+const DAY_KEYS = ["sunday", "monday", "tuesday", "wednesday", "thursday", "friday", "saturday"];
+function isOpenNow(businessHours: any): boolean | null {
+  if (!businessHours) return null;
+  const now = new Date();
+  const today = businessHours[DAY_KEYS[now.getDay()]];
+  if (!today) return null;
+  if (!today.isOpen || !today.open || !today.close) return false;
+  const minutes = now.getHours() * 60 + now.getMinutes();
+  const toMin = (t: string) => {
+    const [h, m] = t.split(":").map(Number);
+    return h * 60 + (m || 0);
+  };
+  return minutes >= toMin(today.open) && minutes < toMin(today.close);
+}
+
 export default function Tab() {
   const [selected, setSelected] = useState<"walkin" | "home" | null>(null);
   const [selectedPayment, setSelectedPayment] = useState<
@@ -107,6 +127,8 @@ export default function Tab() {
   const { user, isAuthenticated, logout } = useAuth();
 
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Try again" to re-run the loading effect.
+  const [reloadKey, setReloadKey] = useState(0);
 
   const [selectedItems, setSelectedItems] = useState<Set<string>>(new Set());
   const [selectedTime, setSelectedTime] = useState<string | null>(null);
@@ -180,7 +202,7 @@ export default function Tab() {
     return () => {
       mounted = false;
     };
-  }, [id]);
+  }, [id, reloadKey]);
 
   useEffect(() => {
     const vendorUserId = serviceProvider?.user?.id ?? serviceProvider?.user;
@@ -287,14 +309,11 @@ export default function Tab() {
         );
       }
     } catch (error: any) {
-      setApiError(error.message || "Something went wrong. Please try again.");
-      const message =
-        error?.response?.data?.message ||
-        error?.data?.message ||
-        error?.message ||
-        "Something went wrong. Please try again.";
-
-      console.log("EXTRACTED MESSAGE 👉", message);
+      const message = apiErrorMessage(
+        error,
+        "Something went wrong. Please try again.",
+      );
+      setApiError(message);
       Alert.alert("Error", message);
     } finally {
       setLoading(false);
@@ -494,6 +513,45 @@ export default function Tab() {
     return <ServiceProviderSkeleton />;
   }
 
+  // Load failed (or the provider no longer exists): explain and offer a retry
+  // instead of rendering a page that reads from missing data.
+  if (!serviceProvider) {
+    return (
+      <SafeAreaView className="flex-1 bg-[#FFF8FB]">
+        <View className="px-4 pt-2">
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            hitSlop={10}
+            className="w-[40px] h-[40px] rounded-full bg-white items-center justify-center"
+          >
+            <Ionicons name="arrow-back" size={20} color="#101828" />
+          </Pressable>
+        </View>
+        <View className="flex-1 items-center justify-center px-8 gap-[12px]">
+          <Ionicons name="storefront-outline" size={40} color="#F6339A" />
+          <Text className="text-[17px] text-[#101828] text-center" style={{ fontFamily: "Manrope_700Bold" }}>
+            We couldn&apos;t load this provider
+          </Text>
+          <Text className="text-[14px] text-[#667085] text-center" style={{ fontFamily: "Manrope_400Regular", lineHeight: 20 }}>
+            Check your connection and try again.
+          </Text>
+          <Pressable
+            onPress={() => {
+              setError(null);
+              setReloadKey((k) => k + 1);
+            }}
+            className="mt-[4px] h-[44px] px-[24px] rounded-[12px] bg-[#F6339A] items-center justify-center"
+          >
+            <Text className="text-[15px] text-white" style={{ fontFamily: "Manrope_600SemiBold" }}>
+              Try again
+            </Text>
+          </Pressable>
+        </View>
+      </SafeAreaView>
+    );
+  }
+
+  const openNow = isOpenNow(serviceProvider?.businessHours);
   return (
     <View
       className="flex flex-1 bg-[#ffffff]"
@@ -525,6 +583,14 @@ export default function Tab() {
         </Pressable>
       </View>
       <ScrollView className="pt-2 ">
+        {error && (
+          <LoadErrorBanner
+            onRetry={() => {
+              setError(null);
+              setReloadKey((k) => k + 1);
+            }}
+          />
+        )}
         <View>
           <View className="flex gap-[8px] px-4 w-full mt-4">
             <View className="flex flex-row justify-between">
@@ -539,17 +605,25 @@ export default function Tab() {
                   <Ionicons name="checkmark-circle" size={16} color={colors.pink[500]} />
                 )}
               </View>
-              <View
-                style={{ backgroundColor: colors.status.successBg, borderRadius: radius.full }}
-                className="px-[10px] py-[2px]"
-              >
-                <Text
-                  className="text-[14px]"
-                  style={{ fontFamily: "Manrope_600SemiBold", color: colors.status.success }}
+              {openNow !== null && (
+                <View
+                  style={{
+                    backgroundColor: openNow ? colors.status.successBg : "#F2F4F7",
+                    borderRadius: radius.full,
+                  }}
+                  className="px-[10px] py-[2px]"
                 >
-                  Available now
-                </Text>
-              </View>
+                  <Text
+                    className="text-[13px]"
+                    style={{
+                      fontFamily: "Manrope_600SemiBold",
+                      color: openNow ? colors.status.success : "#667085",
+                    }}
+                  >
+                    {openNow ? "Open now" : "Closed now"}
+                  </Text>
+                </View>
+              )}
             </View>
 
             <View className="flex flex-row gap-[8px] items-center w-full flex-wrap">
@@ -623,51 +697,54 @@ export default function Tab() {
                 </Button>
               ) : (
                 <Button onPress={() => router.push("/login")} style={{ flex: 1 }}>
-                  Please Login
+                  Log in to book
                 </Button>
               )}
             </View>
-            <View className="bg-[#DADADA] mt-6 p-[16px] rounded-[16px] flex flex-row items-center justify-between">
-              <View className="flex flex-col gap-[8px]">
+            {/* Real figures only: experience, rating and services offered. */}
+            <View className="bg-[#FFF1F9] mt-6 py-[14px] px-[8px] rounded-[16px] flex flex-row items-center">
+              <View className="flex-1 items-center gap-[4px]">
                 <Text
-                  className="text-[12px] text-[#8C8C8C]"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                  className="text-[16px] text-[#101828]"
+                  style={{ fontFamily: "Manrope_700Bold" }}
+                >
+                  {serviceProvider?.experience ? `${serviceProvider.experience} yrs` : "—"}
+                </Text>
+                <Text
+                  className="text-[12px] text-[#667085]"
+                  style={{ fontFamily: "Manrope_500Medium" }}
                 >
                   Experience
                 </Text>
+              </View>
+              <View className="w-[1px] h-[32px] bg-[#FBCFE8]" />
+              <View className="flex-1 items-center gap-[4px]">
                 <Text
-                  className="text-[12px] text-[#585757]"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                  className="text-[16px] text-[#101828]"
+                  style={{ fontFamily: "Manrope_700Bold" }}
                 >
-                  {serviceProvider?.experience} years
+                  {serviceProvider?.rating ? `★ ${Number(serviceProvider.rating).toFixed(1)}` : "New"}
+                </Text>
+                <Text
+                  className="text-[12px] text-[#667085]"
+                  style={{ fontFamily: "Manrope_500Medium" }}
+                >
+                  {serviceProvider?.totalRatings ? `${serviceProvider.totalRatings} reviews` : "No reviews yet"}
                 </Text>
               </View>
-              <View className="flex flex-col gap-[8px]">
+              <View className="w-[1px] h-[32px] bg-[#FBCFE8]" />
+              <View className="flex-1 items-center gap-[4px]">
                 <Text
-                  className="text-[12px] text-[#8C8C8C]"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                  className="text-[16px] text-[#101828]"
+                  style={{ fontFamily: "Manrope_700Bold" }}
                 >
-                  Completed
+                  {listings?.length ?? 0}
                 </Text>
                 <Text
-                  className="text-[12px] text-[#585757]"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                  className="text-[12px] text-[#667085]"
+                  style={{ fontFamily: "Manrope_500Medium" }}
                 >
-                  84 jobs
-                </Text>
-              </View>
-              <View className="flex flex-col gap-[8px]">
-                <Text
-                  className="text-[12px] text-[#8C8C8C]"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
-                >
-                  Response
-                </Text>
-                <Text
-                  className="text-[12px] text-[#585757]"
-                  style={{ fontFamily: "Manrope_600SemiBold" }}
-                >
-                  10 mins
+                  Services
                 </Text>
               </View>
             </View>
@@ -805,7 +882,7 @@ export default function Tab() {
           {user ? (
             <Button onPress={() => setSheetVisible(true)}>Book Now</Button>
           ) : (
-            <Button onPress={() => router.push("/login")}>Please Login</Button>
+            <Button onPress={() => router.push("/login")}>Log in to book</Button>
           )}
         </View>
       )}

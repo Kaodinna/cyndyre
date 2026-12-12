@@ -793,7 +793,7 @@ export default function SignupScreen() {
                               placeholderTextColor={colors.text.muted}
                               onChangeText={onChange}
                               value={value}
-                              placeholder="Input your first  name"
+                              placeholder="Input your full name"
                               style={inputStyle(!!value)}
                             />
                           )}

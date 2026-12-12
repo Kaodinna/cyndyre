@@ -1,5 +1,6 @@
 import React, { useEffect, useMemo, useRef } from "react";
-import { View, Text, Image, Pressable } from "react-native";
+import { View, Text, Image, Pressable, Platform } from "react-native";
+import Constants from "expo-constants";
 import MapView, { Marker, Callout, Region } from "react-native-maps";
 
 // types/provider.ts
@@ -25,6 +26,15 @@ type MapProvider = {
   raw: ProviderFromApi;
   distance?: number | null;
 };
+
+// Android draws the map with Google Maps, which needs a real API key in
+// app.json. Until one is set the map would be a blank grey box, so show a
+// clear message instead. iOS uses Apple Maps and needs no key.
+const androidMapsKey: string =
+  (Constants.expoConfig as any)?.android?.config?.googleMaps?.apiKey ?? "";
+export const isMapConfigured =
+  Platform.OS !== "android" ||
+  (!!androidMapsKey && !androidMapsKey.startsWith("REPLACE_"));
 
 export function ProvidersMap({
   userLat,
@@ -133,6 +143,42 @@ export function ProvidersMap({
 
     return R * c;
   }
+  if (!isMapConfigured) {
+    return (
+      <View
+        style={{
+          flex: 1,
+          minHeight: 240,
+          alignItems: "center",
+          justifyContent: "center",
+          padding: 24,
+          gap: 8,
+        }}
+      >
+        <Text
+          style={{
+            fontFamily: "Manrope_600SemiBold",
+            fontSize: 15,
+            color: "#101828",
+          }}
+        >
+          Map coming soon
+        </Text>
+        <Text
+          style={{
+            fontFamily: "Manrope_400Regular",
+            fontSize: 13,
+            color: "#4A5565",
+            textAlign: "center",
+          }}
+        >
+          Switch to the list view to browse {providers.length} nearby service
+          providers.
+        </Text>
+      </View>
+    );
+  }
+
   return (
     <View style={{ flex: 1 }}>
       <MapView

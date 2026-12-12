@@ -21,6 +21,7 @@ import {
 } from "@/components/reusables";
 import { addUserBannk, getBanks } from "@/services/api/request";
 import banks from "../banks.json";
+import { apiErrorMessage } from "@/helpers/apiError";
 type BankAccount = {
   id: string;
   bankName: string;
@@ -135,7 +136,7 @@ export default function WithdrawalBankAccountsScreen() {
       }
     } catch (error: any) {
       console.error("Error submitting form:", error);
-      Alert.alert(error.message || "Something went wrong. Please try again.");
+      Alert.alert(apiErrorMessage(error, "Something went wrong. Please try again."));
     } finally {
       setLoading(false);
     }

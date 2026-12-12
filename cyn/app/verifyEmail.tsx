@@ -62,7 +62,7 @@ export default function VerifyEmailScreen() {
             </View>
 
             <Text variant="body" color={colors.text.secondary} style={{ marginTop: spacing.lg }}>
-              Didn't receive the email? Check spam folder or enter email
+              Didn&apos;t receive the email? Check spam folder or enter email
               address again
             </Text>
 

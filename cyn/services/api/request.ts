@@ -3,6 +3,7 @@ import {
   apiGetRequest,
   apiPatch,
   apiPost,
+  apiPut,
   SERVER_URL,
 } from "@/utils/axios/axios";
 import {
@@ -49,7 +50,7 @@ export const searchServiceProviders = async (
 
   const searchParams = new URLSearchParams();
 
-  if (query) searchParams.append("query", query);
+  if (query) searchParams.append("search", query);
   if (lat !== undefined) searchParams.append("lat", lat.toString());
   if (lng !== undefined) searchParams.append("lng", lng.toString());
   if (radius !== undefined) searchParams.append("radius", radius.toString());
@@ -104,6 +105,10 @@ export const getUser = async () => {
 export const getServiceProvider = async () => {
   const response = await apiGetRequest<{ data: any }>(`/service-providers/me`);
   return response.data.data;
+};
+export const updateServiceProvider = async (id: string, data: object) => {
+  const response = await apiPut<{ data: any }>(`/service-providers/${id}`, data);
+  return (response.data as any)?.data ?? response.data;
 };
 export const getBookingsForCustomer = async (statuses?: string[]) => {
   const url = statuses?.length
@@ -169,6 +174,20 @@ export const getOrders = async (id: string | null, status?: string) => {
 
   return response.data;
 };
+// The server sets the delivery fee; fall back to its long-standing ₦500 if
+// the lookup fails so checkout still shows a realistic total.
+export const DEFAULT_DELIVERY_FEE = 500;
+export const getDeliveryFee = async (): Promise<number> => {
+  try {
+    const response = await apiGetRequest<{ data: { deliveryFee: number } }>(
+      `/product-order/delivery-fee`,
+    );
+    const fee = (response.data as any)?.data?.deliveryFee;
+    return typeof fee === "number" ? fee : DEFAULT_DELIVERY_FEE;
+  } catch {
+    return DEFAULT_DELIVERY_FEE;
+  }
+};
 export const getCategories = async (): Promise<any[]> => {
   const response = await apiGetRequest<CategoryResponse>(`/product-category`);
 
@@ -207,6 +226,17 @@ export const rescheduleBooking = async (formData: any, id: string) => {
 };
 export const addServiceListing = async (formData: any) => {
   const response = await apiPost<any>(`/services`, formData);
+  return response.data;
+};
+export const deleteServiceListing = async (id: string) => {
+  const response = await apiDelete<any>(`/services/${id}`);
+  return response.data;
+};
+export const setServiceListingActive = async (id: string, active: boolean) => {
+  const response = await apiPatch<any>(
+    `/services/${id}/${active ? "activate" : "deactivate"}`,
+    {},
+  );
   return response.data;
 };
 export const servicePayment = async (formData: any) => {

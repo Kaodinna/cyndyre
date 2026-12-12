@@ -168,7 +168,8 @@ export default function RootLayout() {
                 <JsStack.Screen
                   name="notification"
                   options={{
-                    headerShown: true,
+                    // The screen draws its own header (back + "Mark all read").
+                    headerShown: false,
                     title: "Notifications",
                     // headerBackTitleVisible: false,
                     headerTitleStyle: {

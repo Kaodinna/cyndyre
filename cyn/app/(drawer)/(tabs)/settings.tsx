@@ -1,6 +1,8 @@
-import { View, Text, SectionList, Platform, Pressable } from "react-native";
+import { View, Text, SectionList, Platform, Pressable, Linking } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
-import { Link } from "expo-router";
+import { Link, router } from "expo-router";
+import * as WebBrowser from "expo-web-browser";
+import { useIsProductVendor } from "@/hooks/useIsProductVendor";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Href } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
@@ -17,20 +19,36 @@ const ICONS: Record<string, keyof typeof Ionicons.glyphMap> = {
   "My Orders": "receipt-outline",
   "Help Center": "help-circle-outline",
   "Privacy Policy": "shield-checkmark-outline",
-  "Terms and Conditions": "document-text-outline",
-  Country: "earth-outline",
-  Currency: "cash-outline",
+  "Delete Account": "trash-outline",
 };
+
+const WEBSITE = "https://adellastyle.com";
+const SUPPORT_EMAIL = "info@adellastyle.com";
 
 export default function Tab() {
   const { user } = useAuth();
   const isRider = user?.role === "rider";
   const isProvider = user?.role === "businessOwner";
+  const isProductVendor = useIsProductVendor();
 
   type MenuItem = {
     id: string;
     title: string;
     link?: Href;
+    onPress?: () => void;
+  };
+
+  const openHelp = () =>
+    Linking.openURL(`mailto:${SUPPORT_EMAIL}?subject=Adella%20app%20help`);
+  const openPrivacy = () => WebBrowser.openBrowserAsync(`${WEBSITE}/privacy-policy`);
+  const openDeleteAccount = () =>
+    WebBrowser.openBrowserAsync(`${WEBSITE}/delete-account`);
+  const help: MenuItem = { id: "help", title: "Help Center", onPress: openHelp };
+  const privacy: MenuItem = { id: "privacy", title: "Privacy Policy", onPress: openPrivacy };
+  const deleteAccount: MenuItem = {
+    id: "delete",
+    title: "Delete Account",
+    onPress: openDeleteAccount,
   };
 
   type Section = {
@@ -40,8 +58,13 @@ export default function Tab() {
 
   const personalItems: MenuItem[] = isProvider
     ? [
-        { id: "1", title: "Profile", link: "/serviceProviderProfile" as Href },
-        { id: "2", title: "Availability", link: "/availabilityScreen" as Href },
+        // Product vendors have no provider profile; their shop lives on the web.
+        ...(isProductVendor
+          ? [{ id: "1", title: "Profile", link: "/profile" as Href }]
+          : [
+              { id: "1", title: "Profile", link: "/serviceProviderProfile" as Href },
+              { id: "2", title: "Availability", link: "/availabilityScreen" as Href },
+            ]),
         { id: "3", title: "Withdrawal Bank", link: "/banks" as Href },
       ]
     : [
@@ -50,7 +73,6 @@ export default function Tab() {
           ? []
           : [
               { id: "3", title: "Shipping Address", link: "/shippingAddress" as Href },
-              { id: "4", title: "Payment Methods" },
               { id: "5", title: "Period Tracker", link: "/periodTrackerScreen" as Href },
             ]),
       ];
@@ -58,27 +80,25 @@ export default function Tab() {
   const activityItems: MenuItem[] = isRider
     ? [
         { id: "1", title: "My Deliveries", link: "/riderDeliveries" as Href },
-        { id: "2", title: "Help Center" },
+        help,
+        privacy,
       ]
     : isProvider
-      ? [
-          { id: "1", title: "Help Center" },
-          { id: "2", title: "Privacy Policy" },
-          { id: "3", title: "Terms and Conditions" },
-        ]
-      : [
-          { id: "1", title: "My Orders", link: "/myOrders" as Href },
-          { id: "2", title: "Help Center" },
-          { id: "3", title: "Privacy Policy" },
-          { id: "4", title: "Terms and Conditions" },
-          { id: "5", title: "Country" },
-          { id: "6", title: "Currency" },
-        ];
+      ? [help, privacy]
+      : [{ id: "1", title: "My Orders", link: "/myOrders" as Href }, help, privacy];
 
-  const Data: Section[] = [
-    { title: "Personal", data: personalItems },
-    { title: isRider ? "Deliveries" : isProvider ? "Business" : "Shop", data: activityItems },
-  ];
+  // Signed-out visitors only get the public items; the sign-in card is above.
+  const sections: Section[] = user
+    ? [
+        { title: "Personal", data: personalItems },
+        {
+          title: isRider ? "Deliveries" : isProvider ? "Business" : "Shop",
+          data: activityItems,
+        },
+        { title: "Account", data: [deleteAccount] },
+      ]
+    : [{ title: "Support", data: [help, privacy] }];
+
 
   return (
     <SafeAreaView
@@ -89,10 +109,43 @@ export default function Tab() {
         <Text style={{ fontFamily: "Manrope_700Bold", fontSize: 28, color: colors.text.primary }}>
           Settings
         </Text>
+        {!user && (
+          <View
+            style={{
+              marginTop: spacing.md,
+              backgroundColor: colors.surface.card,
+              borderRadius: radius.lg,
+              padding: spacing.md,
+              gap: spacing.sm,
+              ...shadow.sm,
+            }}
+          >
+            <Text style={{ fontFamily: "Manrope_700Bold", fontSize: 17, color: colors.text.primary }}>
+              Welcome to Adella
+            </Text>
+            <Text style={{ fontFamily: "Manrope_400Regular", fontSize: 14, lineHeight: 20, color: colors.text.secondary }}>
+              Sign in to track orders, manage bookings and save your addresses.
+            </Text>
+            <View style={{ flexDirection: "row", gap: spacing.sm, marginTop: 4 }}>
+              <Pressable
+                onPress={() => router.push("/login")}
+                style={{ flex: 1, height: 44, borderRadius: radius.md, backgroundColor: colors.pink[600], alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ fontFamily: "Manrope_600SemiBold", fontSize: 15, color: colors.white }}>Log in</Text>
+              </Pressable>
+              <Pressable
+                onPress={() => router.push("/signup")}
+                style={{ flex: 1, height: 44, borderRadius: radius.md, borderWidth: 1, borderColor: colors.pink[600], alignItems: "center", justifyContent: "center" }}
+              >
+                <Text style={{ fontFamily: "Manrope_600SemiBold", fontSize: 15, color: colors.pink[600] }}>Create account</Text>
+              </Pressable>
+            </View>
+          </View>
+        )}
       </View>
       <SectionList
         showsVerticalScrollIndicator={false}
-        sections={Data}
+        sections={sections}
         contentContainerStyle={{ paddingHorizontal: spacing.md, paddingBottom: spacing.xl, gap: spacing.xs }}
         renderSectionHeader={({ section }) => (
           <Text
@@ -148,7 +201,7 @@ export default function Tab() {
               <Pressable>{row}</Pressable>
             </Link>
           ) : (
-            <Pressable>{row}</Pressable>
+            <Pressable onPress={item.onPress}>{row}</Pressable>
           );
         }}
         keyExtractor={(item) => item.id}

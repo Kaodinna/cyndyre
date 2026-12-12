@@ -15,12 +15,15 @@ import { OrderItem } from "@/components/flatListItems/items";
 import { EmptyList } from "@/components/reusables";
 import BottomSheet from "@/components/bottomSheet";
 import { addCommasToNumber } from "@/helpers/functions";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 
 export default function MyOrdersScreen() {
   const [filter, setFilter] = useState("pending");
   const [product, setProduct] = useState<any>();
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Try again" to re-run the loading effect.
+  const [reloadKey, setReloadKey] = useState(0);
   const [isSheetVisible, setSheetVisible] = useState(false);
   const [selectedOrder, setSelectedOrder] = useState<any>(null);
   const { user, isAuthenticated, logout } = useAuth();
@@ -56,7 +59,7 @@ export default function MyOrdersScreen() {
     return () => {
       isMounted = false;
     };
-  }, [user?.id, filter]);
+  }, [user?.id, filter, reloadKey]);
 
   const filters = [
     { key: "pending", label: "Pending" },
@@ -76,6 +79,14 @@ export default function MyOrdersScreen() {
       <StatusBar barStyle="dark-content" />
 
       <View className="px-4 flex-1">
+        {error && (
+          <LoadErrorBanner
+            onRetry={() => {
+              setError(null);
+              setReloadKey((k) => k + 1);
+            }}
+          />
+        )}
         <View className="flex flex-row p-[2px] border border-[#FFD2EE59] bg-[#FFF1F9] rounded-[6px]">
           {filters.map((item) => {
             const isActive = filter === item.key;

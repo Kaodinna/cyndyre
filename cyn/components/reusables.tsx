@@ -52,6 +52,7 @@ import {
   Keyboard,
   KeyboardAvoidingView,
   TouchableWithoutFeedback,
+  Alert,
 } from "react-native";
 import MapView, { Marker, Callout, PROVIDER_GOOGLE } from "react-native-maps";
 import DateTimePicker from "@react-native-community/datetimepicker";
@@ -887,6 +888,10 @@ export const MultiPhotoUploader: React.FC<MultiPhotoUploaderProps> = ({
         onChange([...images, ...uploadedUrls]);
       } catch (error) {
         console.error("Upload failed:", error);
+        Alert.alert(
+          "Upload failed",
+          "We couldn't upload your photo. Please check your connection and try a smaller image (max 5 MB).",
+        );
       } finally {
         setUploading(false); // stop loading
       }
@@ -1087,21 +1092,23 @@ export function WorkingHourRow({ day, initialEnabled = false, initialStartTime, 
           <Text className="text-gray-400 text-[12px]">Closed</Text>
         ) : (
           <View className="flex-row items-center gap-2">
-            <TextInput
-              value={formatTime(startTime)}
-              editable={false}
-              onPressIn={() => openTimePicker("start")}
-              className="border border-gray-200 rounded-lg px-3 py-1 text-[12px] text-gray-700 min-w-[72px] text-center"
-            />
+            {/* Fixed-width tappable pills: a read-only TextInput sized
+                unpredictably and could overflow the card. */}
+            <Pressable
+              onPress={() => openTimePicker("start")}
+              className="border border-gray-200 rounded-lg h-[32px] w-[84px] items-center justify-center bg-white"
+            >
+              <Text className="text-[12px] text-gray-700">{formatTime(startTime)}</Text>
+            </Pressable>
 
             <Text className="text-gray-400 text-[12px]">to</Text>
 
-            <TextInput
-              value={formatTime(endTime)}
-              editable={false}
-              onPressIn={() => openTimePicker("end")}
-              className="border border-gray-200 rounded-lg px-3 py-1 text-[12px] text-gray-700 min-w-[72px] text-center"
-            />
+            <Pressable
+              onPress={() => openTimePicker("end")}
+              className="border border-gray-200 rounded-lg h-[32px] w-[84px] items-center justify-center bg-white"
+            >
+              <Text className="text-[12px] text-gray-700">{formatTime(endTime)}</Text>
+            </Pressable>
           </View>
         )}
       </View>
@@ -1631,7 +1638,6 @@ export const CalendarPicker = ({
           todayTextColor: "#EC4899",
           arrowColor: "#EC4899",
           selectedDayBackgroundColor: "#EC4899",
-          disabledDayTextColor: "#D1D5DB",
           textDisabledColor: "#D1D5DB",
         }}
       />

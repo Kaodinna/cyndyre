@@ -59,6 +59,8 @@ export default function Page() {
   const [products, setProducts] = useState<any>();
   const [limit, setLimit] = useState(10);
   const [quantity, setQuantity] = useState(1);
+  // Bumped by "Try again" to re-run the loading effect.
+  const [reloadKey, setReloadKey] = useState(0);
   const { cart: cartItem } = useAppSelector((state: RootState) => state.cart);
   const { showNotification } = useNotification();
 
@@ -107,10 +109,43 @@ export default function Page() {
     if (id) {
       fetchData();
     }
-  }, [id]);
+  }, [id, reloadKey]);
 
   if (loading) {
     return <ProductDetailSkeleton />;
+  }
+
+  // Failed to load: don't render an empty product that could be added to cart.
+  if (!product) {
+    return (
+      <SafeAreaView className="flex-1 bg-[#FFF8FB]">
+        <View className="px-4 pt-2">
+          <Pressable
+            onPress={() => (router.canGoBack() ? router.back() : router.replace("/"))}
+            hitSlop={10}
+            className="w-[40px] h-[40px] rounded-full bg-white items-center justify-center"
+          >
+            <Ionicons name="arrow-back" size={20} color="#101828" />
+          </Pressable>
+        </View>
+        <View className="flex-1 items-center justify-center px-8 gap-[12px]">
+          <Ionicons name="bag-handle-outline" size={40} color="#F6339A" />
+          <Text style={{ fontFamily: "Manrope_700Bold", fontSize: 17, color: "#101828", textAlign: "center" }}>
+            {error ? "We couldn't load this product" : "This product is no longer available"}
+          </Text>
+          {!!error && (
+            <Pressable
+              onPress={() => setReloadKey((k) => k + 1)}
+              className="mt-[4px] h-[44px] px-[24px] rounded-[12px] bg-[#F6339A] items-center justify-center"
+            >
+              <Text style={{ fontFamily: "Manrope_600SemiBold", fontSize: 15, color: "#FFFFFF" }}>
+                Try again
+              </Text>
+            </Pressable>
+          )}
+        </View>
+      </SafeAreaView>
+    );
   }
 
   return (
@@ -158,7 +193,7 @@ export default function Page() {
 
           <View className="mt-4">
             <Text
-              style={{ fontFamily: "Manrope_700Bold", fontStyle: "italic" }}
+              style={{ fontFamily: "Manrope_700Bold" }}
               className="text-[20px] mb-2"
             >
               {product?.title}

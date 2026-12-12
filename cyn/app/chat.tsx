@@ -52,11 +52,20 @@ const BookingChatScreen = () => {
   const socketRef = useRef<Socket | null>(null);
   const flatListRef = useRef<FlatList>(null);
 
+  // ChatBubble puts "provider" bubbles on the right, so that style is used for
+  // the viewer's own messages and "client" for the other party, whichever
+  // side of the booking the viewer is on.
+  const isMine = (msg: any) => {
+    const sender = msg.senderId?._id ?? msg.senderId;
+    if (sender && user?.id) return String(sender) === String(user.id);
+    return msg.senderType === senderType;
+  };
+
   const mapServerMessage = (msg: any): Message => ({
     id: msg._id ?? msg.id ?? String(Math.random()),
     type: msg.isSystemMessage
       ? "system"
-      : msg.senderType === "provider"
+      : isMine(msg)
         ? "provider"
         : "client",
     text: msg.message,
@@ -113,6 +122,16 @@ const BookingChatScreen = () => {
         setTimeout(() => flatListRef.current?.scrollToEnd({ animated: true }), 100);
       });
 
+      // The server rejects joins and sends for bookings the user is not part
+      // of, and empty messages, with an "exception" event.
+      socket.on("exception", (err: any) => {
+        setSending(false);
+        Alert.alert(
+          "Message not sent",
+          err?.message ?? "You don't have access to this conversation.",
+        );
+      });
+
       socket.on("connect_error", () => {
         // silently retry — socket.io handles reconnection automatically
       });
@@ -141,16 +160,12 @@ const BookingChatScreen = () => {
     setSending(true);
     setInputText("");
 
-    socketRef.current.emit(
-      "sendMessage",
-      {
-        bookingId,
-        senderId: user.id,
-        senderType,
-        message: text,
-      },
-      () => setSending(false),
-    );
+    // The server identifies the sender from the login token.
+    const fallback = setTimeout(() => setSending(false), 10000);
+    socketRef.current.emit("sendMessage", { bookingId, message: text }, () => {
+      clearTimeout(fallback);
+      setSending(false);
+    });
   };
 
   const systemMessage: Message = {

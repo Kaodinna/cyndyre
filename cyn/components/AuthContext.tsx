@@ -1,6 +1,9 @@
 import React, { createContext, useContext, useEffect, useState } from "react";
 import AsyncStorage from "@react-native-async-storage/async-storage";
 import { jwtDecode } from "jwt-decode";
+import axios from "axios";
+import { router } from "expo-router";
+import { Alert } from "react-native";
 
 type User = {
   accessToken: string;
@@ -63,6 +66,32 @@ export const AuthProvider = ({ children }: { children: React.ReactNode }) => {
     await AsyncStorage.removeItem("customerData");
     setUser(null);
   };
+
+  // Login sessions expire on the server after 30 days. When a signed-in call
+  // comes back 401, the session is over: sign out and go to the login screen.
+  // Login and sign-up requests are skipped because a 401 there means wrong
+  // credentials, which those screens report themselves.
+  useEffect(() => {
+    let handling = false;
+    const id = axios.interceptors.response.use(undefined, async (error) => {
+      const status = error?.response?.status;
+      const url: string = error?.config?.url ?? "";
+      const auth = String(error?.config?.headers?.Authorization ?? "");
+      const sentToken = auth.startsWith("Bearer ") && auth.length > 7;
+      if (status === 401 && sentToken && !url.includes("/auth/") && !handling) {
+        handling = true;
+        await AsyncStorage.removeItem("customerData");
+        setUser(null);
+        Alert.alert("Session expired", "Please log in again to continue.");
+        router.replace("/login");
+        setTimeout(() => {
+          handling = false;
+        }, 2000);
+      }
+      return Promise.reject(error);
+    });
+    return () => axios.interceptors.response.eject(id);
+  }, []);
 
   return (
     <AuthContext.Provider

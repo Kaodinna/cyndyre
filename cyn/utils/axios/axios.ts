@@ -60,6 +60,19 @@ export const apiPatch = async <T = any>(
   };
   return await axios.patch<T>(`${baseUrl}${path}`, body, config);
 };
+export const apiPut = async <T = any>(
+  path: string,
+  body: any = {},
+): Promise<AxiosResponse<T>> => {
+  const token = await getToken();
+  const config: ApiConfig = {
+    headers: {
+      Authorization: `Bearer ${token}`,
+      "Content-Type": "application/json",
+    },
+  };
+  return await axios.put<T>(`${baseUrl}${path}`, body, config);
+};
 export const apiDelete = async <T = any>(
   path: string,
 ): Promise<AxiosResponse<T>> => {

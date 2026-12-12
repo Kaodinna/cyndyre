@@ -251,6 +251,7 @@ export type ProductInterface = {
   coverImage: string;
   price: number;
   category: string;
+  averageRating?: number;
 };
 export type SectionType = {
   name: string;

@@ -30,6 +30,7 @@ import { router } from "expo-router";
 import { useAuth } from "@/components/AuthContext";
 import { colors, radius } from "@/constants/theme";
 import { Button } from "@/components/ui/Button";
+import { naira, statusLabel } from "@/helpers/format";
 
 type ItemProps = {
   id?: string;
@@ -103,67 +104,59 @@ export default function Cart() {
           />
         </View>
         <View
-          className="rounded-[8px] w-[90%] bg-white flex flex-row  p-2"
+          className="rounded-[12px] w-[90%] bg-white flex flex-row p-[10px] gap-[12px]"
           style={styles.card}
         >
           <Image
             source={typeof image === "string" ? { uri: image } : image}
-            className="w-[35%] h-[112px] border-[1px] border-[#E6E6E6] rounded-[8px] mr-2"
+            className="w-[96px] h-[104px] rounded-[8px] bg-[#F5F5F5]"
           />
 
-          <View className="flex flex-col w-[63%]">
-            <Text
-              className=" text-[13px] text-[#373636] mb-[12px]"
-              style={{ fontFamily: "Manrope_400Regular" }}
-            >
-              {title}
-            </Text>
-            <Text
-              className=" text-[12px] text-[#050404]"
-              style={{ fontFamily: "Manrope_600SemiBold" }}
-            >
-              {description}
-            </Text>
+          <View className="flex-1 flex flex-col justify-between">
+            <View className="gap-[4px]">
+              <Text
+                className="text-[15px] text-[#101828]"
+                style={{ fontFamily: "Manrope_600SemiBold" }}
+                numberOfLines={2}
+              >
+                {title}
+              </Text>
+              <Text
+                className="text-[12px] text-[#667085]"
+                style={{ fontFamily: "Manrope_400Regular", lineHeight: 17 }}
+                numberOfLines={2}
+              >
+                {description}
+              </Text>
+            </View>
 
-            <View className="mt-10 flex flex-row  justify-between">
-              <View className="w-[1/2]">
-                <Text
-                  className="text-[#050404] text-[18px]"
-                  style={{ fontFamily: "Manrope_700Bold" }}
-                >
-                  ₦{formatNumberToThousands(price)}
-                </Text>
-              </View>
-              <View className="w-[1/2] flex-row flex items-center justify-between">
+            <View className="flex flex-row items-center justify-between mt-[8px]">
+              <Text
+                className="text-[#050404] text-[16px]"
+                style={{ fontFamily: "Manrope_700Bold" }}
+              >
+                ₦{formatNumberToThousands(price)}
+              </Text>
+              <View className="flex-row items-center gap-[8px]">
                 <Pressable
                   onPress={() => onDecreaseQuantity(id ?? "")}
-                  className="w-[24px] h-[24px] border-[#FF9ED9] border-[1px] rounded-full justify-center items-center"
+                  hitSlop={6}
+                  className="w-[28px] h-[28px] border-[#FF9ED9] border-[1px] rounded-full justify-center items-center"
                 >
-                  <Text
-                    className=" text-[16px] text-[#FF9ED9]"
-                    style={{ fontFamily: "Manrope_600SemiBold" }}
-                  >
-                    -
-                  </Text>
+                  <Ionicons name="remove" size={16} color="#F6339A" />
                 </Pressable>
-                <View className="w-[24px] h-[24px] bg-[#FFF1F9] mx-2 flex justify-center items-center rounded-[5px]">
-                  <Text
-                    className=" text-[12px] text-[#050404] "
-                    style={{ fontFamily: "Manrope_600SemiBold" }}
-                  >
-                    {qty}
-                  </Text>
-                </View>
+                <Text
+                  className="text-[14px] text-[#050404] min-w-[18px] text-center"
+                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                >
+                  {qty}
+                </Text>
                 <Pressable
                   onPress={() => onIncreaseQuantity(id ?? "")}
-                  className="w-[24px] h-[24px] border-[#FF9ED9] border-[1px] rounded-full justify-center items-center"
+                  hitSlop={6}
+                  className="w-[28px] h-[28px] bg-[#FF6EC7] rounded-full justify-center items-center"
                 >
-                  <Text
-                    className=" text-[16px] text-[#FF9ED9]"
-                    style={{ fontFamily: "Manrope_600SemiBold" }}
-                  >
-                    +
-                  </Text>
+                  <Ionicons name="add" size={16} color="#FFFFFF" />
                 </Pressable>
               </View>
             </View>
@@ -296,6 +289,37 @@ export default function Cart() {
             )}
             extraData={selectedItems}
             keyExtractor={(item) => item.id}
+            contentContainerStyle={{ paddingBottom: 120, flexGrow: 1 }}
+            ListEmptyComponent={
+              <View className="flex-1 items-center justify-center px-8 gap-[12px] mt-[80px]">
+                <View className="w-[72px] h-[72px] rounded-full bg-[#FFF1F9] items-center justify-center">
+                  <Ionicons name="bag-handle-outline" size={32} color="#F6339A" />
+                </View>
+                <Text
+                  className="text-[17px] text-[#101828]"
+                  style={{ fontFamily: "Manrope_700Bold" }}
+                >
+                  Your cart is empty
+                </Text>
+                <Text
+                  className="text-[14px] text-[#667085] text-center"
+                  style={{ fontFamily: "Manrope_400Regular", lineHeight: 20 }}
+                >
+                  Find something you love and it will show up here.
+                </Text>
+                <Pressable
+                  onPress={() => router.push("/(drawer)/(tabs)/category")}
+                  className="mt-[4px] h-[44px] px-[24px] rounded-[12px] bg-[#F6339A] items-center justify-center"
+                >
+                  <Text
+                    className="text-[15px] text-white"
+                    style={{ fontFamily: "Manrope_600SemiBold" }}
+                  >
+                    Start shopping
+                  </Text>
+                </Pressable>
+              </View>
+            }
           />
         </View>
       )}
@@ -409,7 +433,7 @@ export default function Cart() {
                             className="text-[10px] capitalize"
                             style={{ color: statusColor, fontFamily: "Manrope_500Medium" }}
                           >
-                            {item.status}
+                            {statusLabel(item.status)}
                           </Text>
                         </View>
                       </View>

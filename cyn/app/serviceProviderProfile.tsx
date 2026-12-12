@@ -1,4 +1,4 @@
-import React, { useMemo, useState } from "react";
+import React, { useCallback, useEffect, useState } from "react";
 import {
   View,
   Text,
@@ -9,119 +9,161 @@ import {
   KeyboardAvoidingView,
   Platform,
   Alert,
+  ActivityIndicator,
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 import { useRouter } from "expo-router";
 import { SafeAreaView } from "react-native-safe-area-context";
+import {
+  getServiceProvider,
+  updateServiceProvider,
+} from "@/services/api/request";
+import { apiErrorMessage } from "@/helpers/apiError";
 
-type OperatingHours = {
-  monday: string;
-  tuesday: string;
-  wednesday: string;
-  thursday: string;
-  friday: string;
-  saturday: string;
-  sunday: string;
-};
+const DAYS = [
+  ["monday", "Monday"],
+  ["tuesday", "Tuesday"],
+  ["wednesday", "Wednesday"],
+  ["thursday", "Thursday"],
+  ["friday", "Friday"],
+  ["saturday", "Saturday"],
+  ["sunday", "Sunday"],
+] as const;
 
-export type ProfileData = {
-  coverImage: string;
+type DayKey = (typeof DAYS)[number][0];
+
+// The editable part of the profile; everything else is shown read-only.
+type ProfileDraft = {
   businessName: string;
-  ownerName: string;
-  location: string; // e.g "Los Angeles, CA"
-  status: "Active" | "Inactive";
-
-  email: string;
-  phone: string;
-  address: string;
-  website: string;
-
-  about: string;
-  hours: OperatingHours;
+  businessEmail: string;
+  businessPhone: string;
+  businessAddress: string;
+  businessDescription: string;
 };
 
-type Props = {
-  // optional if you want to pass from parent / server
-  initialProfile?: ProfileData;
-
-  // optional: your save handler (API call)
-  onSave?: (updated: ProfileData) => Promise<void> | void;
+const to12h = (time?: string) => {
+  if (!time) return "";
+  const [h, m] = time.split(":").map(Number);
+  if (!Number.isFinite(h)) return time;
+  const hour = h % 12 || 12;
+  const period = h >= 12 ? "PM" : "AM";
+  return `${hour}:${String(m || 0).padStart(2, "0")} ${period}`;
 };
+
+const hoursFor = (provider: any, day: DayKey) => {
+  const d = provider?.businessHours?.[day];
+  if (!d || !d.isOpen) return "Closed";
+  return `${to12h(d.open)} - ${to12h(d.close)}`;
+};
+
+const statusLabel = (status?: string): "Active" | "Pending review" | "Inactive" => {
+  if (status === "approved") return "Active";
+  if (status === "pending") return "Pending review";
+  return "Inactive";
+};
+
+const draftFrom = (provider: any): ProfileDraft => ({
+  businessName: provider?.businessName ?? "",
+  businessEmail: provider?.businessEmail ?? provider?.user?.email ?? "",
+  businessPhone: provider?.businessPhone ?? provider?.user?.phoneNumber ?? "",
+  businessAddress: provider?.businessAddress ?? "",
+  businessDescription: provider?.businessDescription ?? "",
+});
 
 export default function MyProfileScreen() {
   const router = useRouter();
-  const [initialProfile, setInitialProfile] = useState<ProfileData | null>(
-    null,
-  );
-
-  const defaultProfile: ProfileData = useMemo(
-    () =>
-      initialProfile ?? {
-        coverImage:
-          "https://images.unsplash.com/photo-1522337360788-8b13dee7a37e?w=1200",
-        businessName: "Glam Studio by Sarah",
-        ownerName: "Sarah Johnson",
-        location: "Los Angeles, CA",
-        status: "Active",
-        email: "sarah@glamstudio.com",
-        phone: "+1 (555) 123-4567",
-        address: "123 Beauty Lane, Los Angeles, CA 90028",
-        website: "www.glamstudio.com",
-        about:
-          "Professional beauty services with over 10 years of experience. Specializing in hair styling, makeup, and nail art.",
-        hours: {
-          monday: "9:00 AM - 6:00 PM",
-          tuesday: "9:00 AM - 6:00 PM",
-          wednesday: "9:00 AM - 6:00 PM",
-          thursday: "9:00 AM - 6:00 PM",
-          friday: "9:00 AM - 6:00 PM",
-          saturday: "10:00 AM - 4:00 PM",
-          sunday: "Closed",
-        },
-      },
-    [initialProfile],
-  );
-
+  const [provider, setProvider] = useState<any>(null);
+  const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState<string | null>(null);
   const [isEditing, setIsEditing] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [draft, setDraft] = useState<ProfileDraft>(draftFrom(null));
 
-  // “Saved” data
-  const [profile, setProfile] = useState<ProfileData>(defaultProfile);
-  // Draft while editing
-  const [draft, setDraft] = useState<ProfileData>(defaultProfile);
+  const load = useCallback(async () => {
+    try {
+      setLoading(true);
+      setLoadError(null);
+      const data = await getServiceProvider();
+      setProvider(data);
+      setDraft(draftFrom(data));
+    } catch (e) {
+      setLoadError(apiErrorMessage(e, "We couldn't load your profile."));
+    } finally {
+      setLoading(false);
+    }
+  }, []);
+
+  useEffect(() => {
+    load();
+  }, [load]);
+
+  const saved = draftFrom(provider);
+  const shown = isEditing ? draft : saved;
 
   const startEdit = () => {
-    setDraft(profile); // reset draft to current saved
+    setDraft(draftFrom(provider));
     setIsEditing(true);
   };
-  const onSave = async (updated: ProfileData) => {};
   const cancelEdit = () => {
-    setDraft(profile);
+    setDraft(draftFrom(provider));
     setIsEditing(false);
   };
 
   const handleSave = async () => {
-    // light validation
     if (!draft.businessName.trim()) {
       Alert.alert("Missing info", "Business name is required.");
       return;
     }
-    if (!draft.email.trim()) {
-      Alert.alert("Missing info", "Email is required.");
-      return;
-    }
-
     try {
       setSaving(true);
-      await onSave?.(draft); // call your API here
-      setProfile(draft); // persist locally
+      const providerId = provider?.id ?? provider?._id;
+      const updated = await updateServiceProvider(providerId, {
+        businessName: draft.businessName.trim(),
+        businessEmail: draft.businessEmail.trim() || undefined,
+        businessPhone: draft.businessPhone.trim() || undefined,
+        businessAddress: draft.businessAddress.trim(),
+        businessDescription: draft.businessDescription.trim(),
+      });
+      setProvider((prev: any) => ({ ...prev, ...(updated ?? draft) }));
       setIsEditing(false);
-    } catch (e: any) {
-      Alert.alert("Save failed", e?.message ?? "Please try again.");
+    } catch (e) {
+      Alert.alert("Save failed", apiErrorMessage(e, "Please try again."));
     } finally {
       setSaving(false);
     }
   };
+
+  if (loading) {
+    return (
+      <SafeAreaView className="flex-1 bg-[#FFFFFF] items-center justify-center">
+        <ActivityIndicator size="large" color="#F6339A" />
+      </SafeAreaView>
+    );
+  }
+
+  if (loadError || !provider) {
+    return (
+      <SafeAreaView className="flex-1 bg-[#FFFFFF] items-center justify-center px-8 gap-[12px]">
+        <Ionicons name="alert-circle-outline" size={36} color="#F6339A" />
+        <Text
+          className="text-[14px] text-[#4A5565] text-center"
+          style={{ fontFamily: "Manrope_500Medium" }}
+        >
+          {loadError ?? "We couldn't load your profile."}
+        </Text>
+        <Pressable
+          onPress={load}
+          className="h-[40px] px-[20px] rounded-[10px] bg-[#F6339A] items-center justify-center"
+        >
+          <Text className="text-white text-[14px]" style={{ fontFamily: "Manrope_600SemiBold" }}>
+            Try again
+          </Text>
+        </Pressable>
+      </SafeAreaView>
+    );
+  }
+
+  const coverImage: string | undefined = provider.images?.[0];
 
   return (
     <SafeAreaView className="flex-1 bg-[#FFFFFF]">
@@ -132,14 +174,13 @@ export default function MyProfileScreen() {
             <Ionicons name="arrow-back" size={22} color="#101828" />
           </Pressable>
           <Text
-            className="text-[14px] text-[#101828]"
+            className="text-[16px] text-[#101828]"
             style={{ fontFamily: "Manrope_700Bold" }}
           >
             My Profile
           </Text>
         </View>
 
-        {/* Right button */}
         {!isEditing ? (
           <Pressable
             onPress={startEdit}
@@ -180,14 +221,22 @@ export default function MyProfileScreen() {
           <View className="px-4 py-4 gap-[12px]">
             {/* Cover + basic info card */}
             <View className="border border-[#EAECF0] rounded-[14px] overflow-hidden bg-[#FFFFFF]">
-              <Image
-                source={{ uri: (isEditing ? draft : profile)?.coverImage }}
-                style={{ width: "100%", height: 150 }}
-                resizeMode="cover"
-              />
+              {coverImage ? (
+                <Image
+                  source={{ uri: coverImage }}
+                  style={{ width: "100%", height: 150 }}
+                  resizeMode="cover"
+                />
+              ) : (
+                <View
+                  style={{ width: "100%", height: 150 }}
+                  className="bg-[#FCE7F3] items-center justify-center"
+                >
+                  <Ionicons name="storefront-outline" size={36} color="#F6339A" />
+                </View>
+              )}
 
               <View className="p-[12px] gap-[10px]">
-                {/* Business name (editable) */}
                 {isEditing ? (
                   <InputField
                     value={draft.businessName}
@@ -198,69 +247,35 @@ export default function MyProfileScreen() {
                   />
                 ) : (
                   <Text
-                    className="text-[14px] text-[#101828]"
+                    className="text-[16px] text-[#101828]"
                     style={{ fontFamily: "Manrope_700Bold" }}
                   >
-                    {profile.businessName}
+                    {saved.businessName}
                   </Text>
                 )}
 
-                {/* Owner + location + status */}
                 <View className="flex flex-row items-center justify-between">
-                  <View className="gap-[6px]">
-                    {isEditing ? (
-                      <>
-                        <InputField
-                          value={draft.ownerName}
-                          onChangeText={(v) =>
-                            setDraft((p) => ({ ...p, ownerName: v }))
-                          }
-                          placeholder="Owner name"
-                        />
-                        <View className="flex flex-row items-center gap-[6px] mt-[2px]">
-                          <Ionicons
-                            name="location-outline"
-                            size={14}
-                            color="#667085"
-                          />
-                          <TextInput
-                            value={draft.location}
-                            onChangeText={(v) =>
-                              setDraft((p) => ({ ...p, location: v }))
-                            }
-                            placeholder="Location"
-                            placeholderTextColor="#98A2B3"
-                            className="text-[12px] text-[#667085] flex-1"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          />
-                        </View>
-                      </>
-                    ) : (
-                      <>
+                  <View className="gap-[6px] flex-1 pr-2">
+                    <Text
+                      className="text-[13px] text-[#667085]"
+                      style={{ fontFamily: "Manrope_400Regular" }}
+                    >
+                      {provider.user?.fullName}
+                    </Text>
+                    {!!(provider.city || provider.state) && (
+                      <View className="flex flex-row items-center gap-[6px]">
+                        <Ionicons name="location-outline" size={14} color="#667085" />
                         <Text
-                          className="text-[12px] text-[#667085]"
+                          className="text-[13px] text-[#667085]"
                           style={{ fontFamily: "Manrope_400Regular" }}
                         >
-                          {profile.ownerName}
+                          {[provider.city, provider.state].filter(Boolean).join(", ")}
                         </Text>
-                        <View className="flex flex-row items-center gap-[6px]">
-                          <Ionicons
-                            name="location-outline"
-                            size={14}
-                            color="#667085"
-                          />
-                          <Text
-                            className="text-[12px] text-[#667085]"
-                            style={{ fontFamily: "Manrope_400Regular" }}
-                          >
-                            {profile.location}
-                          </Text>
-                        </View>
-                      </>
+                      </View>
                     )}
                   </View>
 
-                  <StatusPill status={(isEditing ? draft : profile).status} />
+                  <StatusPill status={statusLabel(provider.status)} />
                 </View>
               </View>
             </View>
@@ -269,34 +284,26 @@ export default function MyProfileScreen() {
             <Card title="Contact Information">
               <InfoRow
                 icon="mail-outline"
-                label="Email"
+                label="Business email"
                 isEditing={isEditing}
-                value={(isEditing ? draft : profile).email}
-                onChange={(v) => setDraft((p) => ({ ...p, email: v }))}
+                value={shown.businessEmail}
+                onChange={(v) => setDraft((p) => ({ ...p, businessEmail: v }))}
               />
               <Divider />
               <InfoRow
                 icon="call-outline"
-                label="Phone"
+                label="Business phone"
                 isEditing={isEditing}
-                value={(isEditing ? draft : profile).phone}
-                onChange={(v) => setDraft((p) => ({ ...p, phone: v }))}
+                value={shown.businessPhone}
+                onChange={(v) => setDraft((p) => ({ ...p, businessPhone: v }))}
               />
               <Divider />
               <InfoRow
                 icon="location-outline"
                 label="Address"
                 isEditing={isEditing}
-                value={(isEditing ? draft : profile).address}
-                onChange={(v) => setDraft((p) => ({ ...p, address: v }))}
-              />
-              <Divider />
-              <InfoRow
-                icon="globe-outline"
-                label="Website"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).website}
-                onChange={(v) => setDraft((p) => ({ ...p, website: v }))}
+                value={shown.businessAddress}
+                onChange={(v) => setDraft((p) => ({ ...p, businessAddress: v }))}
               />
             </Card>
 
@@ -304,8 +311,10 @@ export default function MyProfileScreen() {
             <Card title="About">
               {isEditing ? (
                 <TextInput
-                  value={draft.about}
-                  onChangeText={(v) => setDraft((p) => ({ ...p, about: v }))}
+                  value={draft.businessDescription}
+                  onChangeText={(v) =>
+                    setDraft((p) => ({ ...p, businessDescription: v }))
+                  }
                   placeholder="Write something about your business..."
                   placeholderTextColor="#98A2B3"
                   multiline
@@ -316,83 +325,38 @@ export default function MyProfileScreen() {
               ) : (
                 <Text
                   className="text-[13px] text-[#667085]"
-                  style={{ fontFamily: "Manrope_400Regular", lineHeight: 18 }}
+                  style={{ fontFamily: "Manrope_400Regular", lineHeight: 19 }}
                 >
-                  {profile.about}
+                  {saved.businessDescription || "Tell customers what you do best — tap Edit to add a description."}
                 </Text>
               )}
             </Card>
 
-            {/* Operating Hours */}
+            {/* Operating Hours (read-only; bookable times live in Availability) */}
             <Card title="Operating Hours">
-              <HoursRow
-                day="Monday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.monday}
-                onChange={(v) =>
-                  setDraft((p) => ({ ...p, hours: { ...p.hours, monday: v } }))
-                }
-              />
-              <HoursRow
-                day="Tuesday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.tuesday}
-                onChange={(v) =>
-                  setDraft((p) => ({ ...p, hours: { ...p.hours, tuesday: v } }))
-                }
-              />
-              <HoursRow
-                day="Wednesday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.wednesday}
-                onChange={(v) =>
-                  setDraft((p) => ({
-                    ...p,
-                    hours: { ...p.hours, wednesday: v },
-                  }))
-                }
-              />
-              <HoursRow
-                day="Thursday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.thursday}
-                onChange={(v) =>
-                  setDraft((p) => ({
-                    ...p,
-                    hours: { ...p.hours, thursday: v },
-                  }))
-                }
-              />
-              <HoursRow
-                day="Friday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.friday}
-                onChange={(v) =>
-                  setDraft((p) => ({ ...p, hours: { ...p.hours, friday: v } }))
-                }
-              />
-              <HoursRow
-                day="Saturday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.saturday}
-                onChange={(v) =>
-                  setDraft((p) => ({
-                    ...p,
-                    hours: { ...p.hours, saturday: v },
-                  }))
-                }
-              />
-              <HoursRow
-                day="Sunday"
-                isEditing={isEditing}
-                value={(isEditing ? draft : profile).hours.sunday}
-                onChange={(v) =>
-                  setDraft((p) => ({ ...p, hours: { ...p.hours, sunday: v } }))
-                }
-              />
+              {DAYS.map(([key, label]) => (
+                <HoursRow
+                  key={key}
+                  day={label}
+                  isEditing={false}
+                  value={hoursFor(provider, key)}
+                  onChange={() => {}}
+                />
+              ))}
+              <Pressable
+                onPress={() => router.push("/availabilityScreen")}
+                className="flex flex-row items-center gap-[6px] pt-[4px]"
+              >
+                <Ionicons name="calendar-outline" size={14} color="#F6339A" />
+                <Text
+                  className="text-[13px] text-[#F6339A]"
+                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                >
+                  Manage bookable hours in Availability
+                </Text>
+              </Pressable>
             </Card>
 
-            {/* Cancel button only in edit mode (nice UX) */}
             {isEditing ? (
               <Pressable
                 onPress={cancelEdit}
@@ -441,16 +405,21 @@ function Divider() {
   return <View className="h-[1px] bg-[#EAECF0]" />;
 }
 
-function StatusPill({ status }: { status: "Active" | "Inactive" }) {
+function StatusPill({
+  status,
+}: {
+  status: "Active" | "Pending review" | "Inactive";
+}) {
   const active = status === "Active";
+  const pending = status === "Pending review";
   return (
     <View
       className={`h-[22px] px-[10px] rounded-full items-center justify-center ${
-        active ? "bg-[#ECFDF3]" : "bg-[#FEE4E2]"
+        active ? "bg-[#ECFDF3]" : pending ? "bg-[#FFFAEB]" : "bg-[#FEE4E2]"
       }`}
     >
       <Text
-        className={`text-[11px] ${active ? "text-[#12B76A]" : "text-[#F04438]"}`}
+        className={`text-[11px] ${active ? "text-[#12B76A]" : pending ? "text-[#B54708]" : "text-[#F04438]"}`}
         style={{ fontFamily: "Manrope_600SemiBold" }}
       >
         {status}
@@ -518,7 +487,7 @@ function InfoRow({
             className="text-[13px] text-[#101828] mt-[2px]"
             style={{ fontFamily: "Manrope_400Regular" }}
           >
-            {value}
+            {value || "Not set"}
           </Text>
         )}
       </View>
@@ -560,7 +529,7 @@ function HoursRow({
           className="text-[12px] text-[#101828]"
           style={{ fontFamily: "Manrope_600SemiBold" }}
         >
-          {value}
+          {value || "Not set"}
         </Text>
       )}
     </View>

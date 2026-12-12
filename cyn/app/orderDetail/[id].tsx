@@ -1,3 +1,4 @@
+import { Ionicons } from "@expo/vector-icons";
 import React, { useEffect, useMemo, useState } from "react";
 import {
   View,
@@ -14,6 +15,7 @@ import { router, useLocalSearchParams } from "expo-router";
 import { PRODUCT_ORDER_STATUS, TimelineEvent } from "@/types/type";
 import { addCommasToNumber } from "@/helpers/functions";
 import { getProduct, getProductOrderById } from "@/services/api/request";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 
 type Product = {
   title: string;
@@ -250,6 +252,8 @@ export default function OrderTrackingScreen() {
   const [order, setProductOrder] = useState<any>();
   const [loading, setLoading] = useState<boolean>(true);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Try again" to re-run the loading effect.
+  const [reloadKey, setReloadKey] = useState(0);
   const itemCount = useMemo(
     () => order?.cart?.reduce((sum: number, c: any) => sum + (c.count || 0), 0),
     [order?.cart],
@@ -275,7 +279,7 @@ export default function OrderTrackingScreen() {
     if (id) {
       fetchData();
     }
-  }, [id]);
+  }, [id, reloadKey]);
   const collageImages = useMemo(
     () =>
       order?.cart
@@ -294,6 +298,32 @@ export default function OrderTrackingScreen() {
     if (!order.trackingNumber) return;
     await Clipboard.setStringAsync(order.trackingNumber);
   };
+
+  // Nothing to show yet: a failed load gets only the retry banner, not an
+  // empty order with "₦NaN" and a made-up timeline.
+  if (!loading && !order) {
+    return (
+      <SafeAreaView className="flex-1 bg-[#FFF8FB]">
+        <StatusBar barStyle="dark-content" />
+        <View className="px-4 pt-2">
+          <Pressable
+            onPress={() => router.back()}
+            hitSlop={10}
+            className="w-[40px] h-[40px] rounded-full bg-white items-center justify-center"
+          >
+            <Ionicons name="chevron-back" size={20} color="#101828" />
+          </Pressable>
+        </View>
+        <LoadErrorBanner
+          message={error ? undefined : "This order couldn't be found."}
+          onRetry={() => {
+            setError(null);
+            setReloadKey((k) => k + 1);
+          }}
+        />
+      </SafeAreaView>
+    );
+  }
 
   return (
     <SafeAreaView className="flex-1 bg-[#FFF8FB]">
@@ -323,6 +353,14 @@ export default function OrderTrackingScreen() {
         contentContainerStyle={{ paddingHorizontal: 16, paddingBottom: 28 }}
         showsVerticalScrollIndicator={false}
       >
+        {error && (
+          <LoadErrorBanner
+            onRetry={() => {
+              setError(null);
+              setReloadKey((k) => k + 1);
+            }}
+          />
+        )}
         <View className="bg-white border border-[#E6E6E6] rounded-[12px] p-3">
           <View className="flex-row gap-3">
             <View className="w-[92px]">

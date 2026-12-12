@@ -14,7 +14,7 @@ import {
 } from "react-native";
 import { Ionicons } from "@expo/vector-icons";
 
-import ImageSlider from "@/components/imaageSlider";
+import PromoBanner from "@/components/PromoBanner";
 import { useEffect, useState, useMemo, useCallback, useRef } from "react";
 import * as Location from "expo-location";
 import {
@@ -68,13 +68,15 @@ import { DrawerActions } from "@react-navigation/native";
 import type { DrawerNavigationProp } from "@react-navigation/drawer";
 import type { ParamListBase } from "@react-navigation/native";
 import { useAuth } from "@/components/AuthContext";
+import * as WebBrowser from "expo-web-browser";
+
+// Product vendors (business accounts with no service-provider profile) manage
+// products, payouts and settings on the web vendor dashboard.
+const VENDOR_DASHBOARD_URL = "https://admin.adellastyle.com";
 import { colors, radius, shadow, spacing } from "@/constants/theme";
 import { Skeleton } from "@/components/ui/Skeleton";
-const images = [
-  "https://picsum.photos/id/11/200/300",
-  "https://picsum.photos/id/10/200/300",
-  "https://picsum.photos/id/12/200/300",
-];
+import { naira, statusLabel } from "@/helpers/format";
+import { LoadErrorBanner } from "@/components/ui/LoadErrorBanner";
 
 function HomeSkeleton() {
   return (
@@ -116,6 +118,16 @@ function HomeSkeleton() {
   );
 }
 
+// A vendor sub-order has no stored total, so add up its cart lines.
+const vendorOrderTotal = (order: any): number => {
+  if (typeof order?.totalAmount === "number") return order.totalAmount;
+  return (order?.cart ?? []).reduce(
+    (sum: number, line: any) =>
+      sum + (Number(line?.product?.price) || 0) * (Number(line?.count) || 0),
+    0,
+  );
+};
+
 export default function Tab() {
   const profilepix = require("@/assets/images/profilePhoto.jpg");
   const logo = require("@/assets/images/adella-icon-black.png");
@@ -150,7 +162,12 @@ export default function Tab() {
   const [filter, setFilter] = useState<
     "all" | "upcoming" | "completed" | "cancelled"
   >("all");
+  // True for a business account that sells products but has no
+  // service-provider profile: they only get the Orders view here.
+  const [isProductVendor, setIsProductVendor] = useState(false);
   const [error, setError] = useState<string | null>(null);
+  // Bumped by "Try again" to re-run the loading effect.
+  const [reloadKey, setReloadKey] = useState(0);
   const [loading, setLoading] = useState(false);
   const tabs = [
     { key: "overview", label: "Overview" },
@@ -192,8 +209,19 @@ export default function Tab() {
         setLoading(true);
         setError(null);
 
-        // 1) run this first
-        const provider = await getServiceProvider();
+        // 1) run this first. A 404 means a product vendor, not a provider.
+        let provider: any;
+        try {
+          provider = await getServiceProvider();
+        } catch (e: any) {
+          if (e?.response?.status === 404) {
+            setIsProductVendor(true);
+            setState("orders");
+            return;
+          }
+          throw e;
+        }
+        setIsProductVendor(false);
         if (!provider?.id) {
           throw new Error("Service provider ID not found");
         }
@@ -224,7 +252,7 @@ export default function Tab() {
     } else if (user?.role === "businessOwner") {
       loadVendorData();
     }
-  }, [user?.id, user?.role]);
+  }, [user?.id, user?.role, reloadKey]);
 
   useEffect(() => {}, []);
   // --- Memoized Derived Data ---
@@ -294,7 +322,7 @@ export default function Tab() {
 
     return {
       thisWeek: [
-        { label: "Revenue", value: `₦${stats.thisWeek.revenue}` },
+        { label: "Revenue", value: naira(stats.thisWeek.revenue) },
         { label: "Bookings", value: `${stats.thisWeek.bookings}` },
         { label: "New Customers", value: `${stats.thisWeek.newCustomers}` },
         {
@@ -306,7 +334,7 @@ export default function Tab() {
       thisMonth: [
         {
           label: "Revenue",
-          value: `₦${stats.thisMonth.revenue}`,
+          value: naira(stats.thisMonth.revenue),
           changeText: `${stats.thisMonth.revenueGrowth}%`,
           changeTone:
             stats.thisMonth.revenueGrowth >= 0
@@ -328,20 +356,20 @@ export default function Tab() {
         },
       ],
       allTime: [
-        { label: "Total Revenue", value: `₦${stats.allTime.totalRevenue}` },
+        { label: "Total Revenue", value: naira(stats.allTime.totalRevenue) },
         { label: "Total Bookings", value: `${stats.allTime.totalBookings}` },
         { label: "Total Customers", value: `${stats.allTime.totalCustomers}` },
       ],
     };
   }, [detailedStats]);
   // ─── Rider deliveries tab ───────────────────────────────────────────────
-  const [riderFilter, setRiderFilter] = useState("pending");
+  // Claimed orders start in transit; riders never hold pending orders.
+  const [riderFilter, setRiderFilter] = useState("shipped");
   const [riderOrders, setRiderOrders] = useState<any[]>([]);
   const [riderLoading, setRiderLoading] = useState(false);
   const [updatingId, setUpdatingId] = useState<string | null>(null);
 
   const RIDER_STATUS_FILTERS = [
-    { key: "pending", label: "Pending" },
     { key: "shipped", label: "In Transit" },
     { key: "delivered", label: "Delivered" },
   ];
@@ -563,7 +591,7 @@ export default function Tab() {
                           fontFamily: "Manrope_600SemiBold",
                         }}
                       >
-                        {item.status}
+                        {statusLabel(item.status)}
                       </Text>
                     </View>
                   </View>
@@ -672,8 +700,38 @@ export default function Tab() {
                 Hi, {user?.fullName} !
               </Text>
             </View>
+            {isProductVendor && (
+              <View
+                className="bg-white rounded-[12px] p-4 flex flex-col gap-[10px] border border-[#FCE7F3]"
+              >
+                <Text
+                  className="text-[#101828] text-[15px]"
+                  style={{ fontFamily: "Manrope_600SemiBold" }}
+                >
+                  Manage your shop on the web
+                </Text>
+                <Text
+                  className="text-[#4A5565] text-[13px]"
+                  style={{ fontFamily: "Manrope_400Regular" }}
+                >
+                  Here you can see and pack your orders. Add products, manage
+                  payouts and update your shop on the vendor dashboard.
+                </Text>
+                <Pressable
+                  onPress={() => WebBrowser.openBrowserAsync(VENDOR_DASHBOARD_URL)}
+                  className="bg-[#F6339A] rounded-[8px] h-[40px] items-center justify-center"
+                >
+                  <Text
+                    className="text-white text-[14px]"
+                    style={{ fontFamily: "Manrope_600SemiBold" }}
+                  >
+                    Open vendor dashboard
+                  </Text>
+                </Pressable>
+              </View>
+            )}
             <View className="flex flex-row gap-[8px]">
-              {tabs.map((tab) => {
+              {(isProductVendor ? [] : tabs).map((tab) => {
                 const active = state === tab.key;
                 return (
                   <Pressable
@@ -738,7 +796,15 @@ export default function Tab() {
               </View>
             </View>
 
-            <ImageSlider images={images} />
+            {error && (
+              <LoadErrorBanner
+                onRetry={() => {
+                  setError(null);
+                  setReloadKey((k) => k + 1);
+                }}
+              />
+            )}
+            <PromoBanner />
 
             {/* FEATURED CATEGORIES */}
             <SectionHeader
@@ -802,11 +868,19 @@ export default function Tab() {
           showsVerticalScrollIndicator={false}
           className="bg-[#F9FAFB] flex-1"
         >
+          {error && (
+            <LoadErrorBanner
+              onRetry={() => {
+                setError(null);
+                setReloadKey((k) => k + 1);
+              }}
+            />
+          )}
           {user && user.role === "businessOwner" && state === "overview" && (
             <View className="px-4 pt-4 flex flex-col gap-[24px] flex-1">
               <PerformanceCard
                 stats={[
-                  { label: "Revenue", value: `₦${stats?.totalRevenue}` },
+                  { label: "Revenue", value: naira(stats?.totalRevenue) },
                   { label: "Bookings", value: `${stats?.totalBookings}` },
                   { label: "Rating", value: `${stats?.rating}` },
                 ]}
@@ -820,7 +894,7 @@ export default function Tab() {
                     icon={
                       <Ionicons name="cash-outline" size={24} color="black" />
                     }
-                    value={`₦${stats?.totalRevenue}`}
+                    value={naira(stats?.totalRevenue)}
                     label="Total Revenue"
                   />
                 </View>
@@ -879,10 +953,10 @@ export default function Tab() {
                   renderItem={({ item }) => (
                     <UpcomingBooking
                       status={item.status}
-                      providerId={item.providerId?.businessName}
+                      providerId={item.customerId?.fullName ?? "Customer"}
                       appointmentDate={item?.appointmentDate}
                       appointmentTime={item?.appointmentTime}
-                      image={item.providerId?.images[0]}
+                      image={item.customerId?.avatarURL}
                       price={item?.servicePrice}
                     />
                   )}
@@ -1168,7 +1242,7 @@ export default function Tab() {
                               className="text-[11px] capitalize"
                               style={{ color: statusColor, fontFamily: "Manrope_600SemiBold" }}
                             >
-                              {item.status}
+                              {statusLabel(item.status)}
                             </Text>
                           </View>
                         </View>
@@ -1188,7 +1262,7 @@ export default function Tab() {
                             className="text-[13px] text-[#050404]"
                             style={{ fontFamily: "Manrope_600SemiBold" }}
                           >
-                            ₦{item.totalAmount?.toLocaleString() ?? "0"}
+                            ₦{vendorOrderTotal(item).toLocaleString()}
                           </Text>
                           {isPending && (
                             <Pressable
